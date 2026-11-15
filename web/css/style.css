@@ -1243,3 +1243,69 @@ ul.plain.cbasis{font-size:12px;color:var(--ink-2);margin:8px 0 0;padding-left:16
 .btn{border-radius:6px}
 .kpi.click:hover{box-shadow:0 4px 16px rgba(85,69,232,.10)}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8C80EB;outline-offset:2px}
+
+/* ── MILG AI 위젯 2차 — 목록(급한 순) → 항목. 필요한 것만: 위험도 고리 · 원인 후보 막대 · 감지 시점 띠 · 알림 성적표 */
+.aiw-panel header{padding:16px 20px 12px;gap:10px}
+.aiw-open{margin-left:auto;font-size:12px;color:var(--muted)}.aiw-open b{color:var(--ink);font-size:13px;margin-left:2px}
+.aiw-panel header button{margin-left:4px}
+.lv-danger{--lv:var(--danger);--lv-soft:var(--danger-soft);--lv-ink:var(--danger-ink)}
+.lv-warn{--lv:var(--warn);--lv-soft:var(--warn-soft);--lv-ink:var(--warn-ink)}
+.lv-ref{--lv:var(--faint);--lv-soft:var(--line-2);--lv-ink:var(--muted)}
+.lv-ok{--lv:var(--ok-fill);--lv-soft:var(--ok-soft);--lv-ink:var(--ok)}
+/* 목록 */
+.aiw-filter{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 18px 12px;border-bottom:1px solid var(--line)}
+.aiw-filter button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);font-size:11.5px;cursor:pointer;text-align:left}
+.aiw-filter button b{font-size:19px;line-height:1.15;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.aiw-filter button.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}.aiw-filter button.on b{color:var(--brand)}
+.aiw-panel .aiw-body.aiw-list{padding:6px 10px 8px}
+.aiw-item{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;align-items:center;gap:10px;width:100%;padding:10px 10px 10px 14px;margin:0;border:0;border-bottom:1px solid var(--line-2);border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer;position:relative}
+.aiw-item::before{content:'';position:absolute;left:3px;top:11px;bottom:11px;width:4px;border-radius:2px;background:var(--lv)}
+.aiw-item:hover{background:var(--raise)}
+.aiw-item .id{min-width:0}.aiw-item .id b{display:block;font-size:13.5px}
+.aiw-item .id small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aiw-item .v{grid-column:3;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.aiw-item .tag{grid-column:2}
+.aiw-item .v b{font-size:16px;line-height:1;color:var(--lv-ink);font-variant-numeric:tabular-nums}
+.aiw-item .v i{display:block;width:76px;height:4px;border-radius:2px;background:var(--line-2);overflow:hidden}.aiw-item .v u{display:block;height:100%;background:var(--lv);border-radius:2px}
+.aiw-item.done{opacity:.62}.aiw-item .tag{font-size:10.5px}
+/* 항목 머리 */
+.aiw-ctx{margin:0 18px;padding:9px 12px}
+.aiw-ctx .tag{flex:none;white-space:nowrap}
+.aiw-ctx .back{flex:none;border:0;background:none;color:var(--brand);font-size:12.5px;font-weight:650;padding:4px 6px 4px 0;cursor:pointer}
+.aiw-hero{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:2px}
+.aiw-hero > div > b{display:block;font-size:14.5px;line-height:1.35;margin-bottom:5px}
+.aiw-hero .aiw-kv{grid-template-columns:34px minmax(0,1fr);gap:2px 8px;font-size:12.5px}
+.aiw-ring{width:76px;height:76px;display:block}
+.aiw-ring circle{fill:none;stroke-width:7}.aiw-ring .bg{stroke:var(--line-2)}.aiw-ring .fg{stroke:var(--lv);stroke-linecap:round}
+.aiw-ring text{fill:var(--ink);font-size:15px;font-weight:700}.aiw-ring text.u{fill:var(--muted);font-size:7.5px;font-weight:400}
+.aiw-sec .only{font:700 9.5px/1 Arial,sans-serif;letter-spacing:.08em;color:var(--brand);border:1px solid var(--brand-line);background:var(--brand-soft);border-radius:4px;padding:3px 6px}
+.aiw-sec.first{margin-top:0}
+/* 원인 후보: 한 줄 = 순위 · 이름 · 방향 · 기여 막대 · 수준 */
+.aiw-cand{display:grid;grid-template-columns:18px minmax(0,1fr) auto 64px 38px;align-items:center;gap:8px;padding:8px 0;margin:0;border:0;border-bottom:1px solid var(--line-2);border-radius:0;background:none;font-size:12.5px}
+.aiw-cand > i{width:18px;height:18px;border-radius:4px;background:var(--brand-soft);color:var(--brand);font:700 10.5px/18px Arial,sans-serif;text-align:center}
+.aiw-cand > b{font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aiw-cand .d{font-size:11px;color:var(--muted);white-space:nowrap}.aiw-cand .d.up{color:var(--warn-ink)}.aiw-cand .d.dn{color:var(--fresh-ink)}
+.aiw-cand .bar{display:block;height:6px;border-radius:3px;background:var(--line-2);overflow:hidden}.aiw-cand .bar u{display:block;height:100%;border-radius:3px;background:var(--brand)}
+.aiw-cand em{font-style:normal;font-size:10.5px;text-align:center;border-radius:4px;padding:2px 0;background:var(--line-2);color:var(--muted)}.aiw-cand em.hi{background:var(--brand-soft);color:var(--brand)}
+/* 감지 시점 띠 */
+.aiw-lead p,.aiw-line{margin:0 0 8px;font-size:12.5px;color:var(--ink-2)}.aiw-lead p b{color:var(--ink);font-size:13.5px}
+.aiw-strip{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px}
+.aiw-strip i{height:18px;border-radius:3px;background:var(--ok-line)}
+.aiw-strip i.al{background:var(--warn)}.aiw-strip i.first{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--warn)}.aiw-strip i.lim{background:var(--danger)}
+.aiw-lg i.c-al,.aiw-lg i.c-lim,.aiw-lg i.c-ok{width:10px;height:10px;border:0;border-radius:2px;vertical-align:-1px}
+.aiw-lg i.c-al{background:var(--warn)}.aiw-lg i.c-lim{background:var(--danger)}.aiw-lg i.c-ok{background:var(--ok-line)}
+/* 알림 성적표 */
+.aiw-score{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:8px}
+.aiw-score .t{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--raise);min-width:0}
+.aiw-score .t b{display:block;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}.aiw-score .t b small{font-size:12px;font-weight:500;color:var(--muted);margin-left:1px}
+.aiw-score .t span{display:block;font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.aiw-score .dots{display:flex;gap:3px;margin-top:7px}.aiw-score .dots i{flex:1;max-width:12px;height:6px;border-radius:3px;background:var(--line-in)}.aiw-score .dots i.on{background:var(--ok-fill)}
+.aiw-note{margin:7px 0 0;font-size:11px;color:var(--faint)}
+.aiw-trust{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.aiw-trust .m{height:8px;border-radius:4px;background:var(--line-2);overflow:hidden}.aiw-trust .m i{display:block;height:100%;border-radius:4px;background:var(--lv)}
+.aiw-trust b{font-size:15px;color:var(--lv-ink);font-variant-numeric:tabular-nums}.aiw-trust span{grid-column:1 / -1;font-size:11px;color:var(--muted)}
+.aiw-todo{list-style:none;margin:0;padding:0;font-size:12.5px}
+.aiw-todo li{position:relative;padding:3px 0 3px 22px;line-height:1.55}
+.aiw-todo li::before{content:'';position:absolute;left:1px;top:7px;width:13px;height:13px;border:1.5px solid var(--brand-line);border-radius:4px;background:var(--surface)}
+.aiw-panel footer p{margin-top:7px}
+@media(max-width:640px){.aiw-nav small{display:none}.aiw-filter{gap:6px;padding:0 12px 10px}.aiw-cand{grid-template-columns:18px minmax(0,1fr) auto 38px}.aiw-cand .bar{display:none}.aiw-score .t span{white-space:normal}}

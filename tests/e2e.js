@@ -40,6 +40,10 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); console.log(`${c ? '�
   // MILG AI 위젯 — 감지 · 원인 후보 · 영향 · 근거 · 확인 제안 → 담당자 처리
   ok(await ev(() => !!document.querySelector('#aiw .aiw-fab')), 'MILG AI 버튼 표시');
   await p.click('#aiw .aiw-fab'); await W(500);
+  ok(await ev(() => document.querySelectorAll('#aiw .aiw-item').length === MLNG.aiWidget.items().length && document.querySelectorAll('#aiw .aiw-filter button').length === 4), 'MILG AI 패널 — 급한 순 목록 · 종류별 개수');
+  await p.click('#aiw [data-f="공구"]'); await W(200);
+  ok(await ev(() => { const n = document.querySelectorAll('#aiw .aiw-item').length; return n > 0 && n === MLNG.aiWidget.items().filter(r => r.kind === '공구').length; }), 'MILG AI 패널 — 종류 필터');
+  await p.click('#aiw [data-f="all"]'); await p.click('#aiw .aiw-item'); await W(300);
   ok(await ev(() => { const t = document.querySelector('#aiw .aiw-panel')?.innerText || ''; return ['감지', '원인 후보', '영향', '근거', '확인 제안'].every(k => t.includes(k)); }), 'MILG AI 패널 — 5개 항목');
   const n0 = await ev(() => document.querySelectorAll('#aiw .aiw-badge').length ? +document.querySelector('#aiw .aiw-badge').innerText : 0);
   await p.click('#aiw [data-aiw="reg"]'); await W(200);
@@ -47,9 +51,11 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); console.log(`${c ? '�
   await p.click('#aiw [data-aiw="undo"]'); await W(200);
   // MCT 공구 항목 — 엔진 위험도 알림 → 공구 상세
   ok(await ev(() => { const t = MLNG.aiWidget.items()[0]; return t && t.k === 'mct' && /위험도/.test(document.querySelector('#aiw .aiw-panel').innerText); }), 'MILG AI 패널 — MCT 공구 위험도 항목');
-  ok(await ev(() => !!document.querySelector('#aiw .aiw-chart .ln') && document.querySelectorAll('#aiw .aiw-cand').length > 0), 'MILG AI 패널 — 원인 후보 카드 · 가공 회차별 위험도 그림');
+  ok(await ev(() => { const o = MLNG.aiModel().mct.ops, a = MLNG.aiWidget.items()[0].ai; return document.querySelectorAll('#aiw .aiw-strip i').length === a.runs.length && document.querySelectorAll('#aiw .aiw-strip i.first').length === 1
+    && document.querySelectorAll('#aiw .aiw-score .dots i').length === o.over && document.querySelectorAll('#aiw .aiw-score .dots i.on').length === o.caught && !!document.querySelector('#aiw .aiw-ring .fg'); }), 'MILG AI 패널 — 감지 시점 띠 · 알림 성적표가 엔진 기록과 일치');
+  ok(await ev(() => document.querySelectorAll('#aiw .aiw-cand').length > 0 && !document.querySelector('#aiw .aiw-chart')), 'MILG AI 패널 — 원인 후보 카드 · 가공 회차별 위험도 그림');
   await p.click('#aiw [data-tab="det"]'); await W(200);
-  ok(await ev(() => { const t = document.querySelector('#aiw .aiw-body').innerText; return /공구를 통째로 빼고/.test(t) && /구분력/.test(t) && /누적 사용량 제외/.test(t); }), 'MILG AI 패널 — 상세 근거 탭 (검증 방식 · 구분력)');
+  ok(await ev(() => { const t = document.querySelector('#aiw .aiw-body').innerText; return !!document.querySelector('#aiw .aiw-chart .ln') && /공구를 통째로 빼고/.test(t) && /구분력/.test(t) && /누적 사용량 제외/.test(t); }), 'MILG AI 패널 — 상세 근거 탭 (검증 방식 · 구분력)');
   await p.click('#aiw [data-aiw="hold"]'); await p.click('#aiw [data-tab="hist"]'); await W(200);
   ok(await ev(() => document.querySelectorAll('#aiw .aiw-h').length === 1 && /보류/.test(document.querySelector('#aiw .aiw-h').innerText)), 'MILG AI 패널 — 조치 이력 탭');
   await p.click('#aiw [data-aiw="undo"]'); await p.click('#aiw [data-tab="sum"]'); await W(200);

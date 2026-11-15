@@ -1,6 +1,7 @@
 /* MILG AI 위젯 — 기존 MES 화면은 그대로, 우측 하단 «MILG | AI» 버튼을 누르면 분석 패널이 열린다
  * ───────────────────────────────────────────────────────────────
- * 패널: 분석 요약(감지 → 원인 후보 → 근거 → 영향 → 확인 제안) · 상세 근거 · 조치 이력 → 담당자 처리(조사 등록 · 보류 · 상세 분석)
+ * 패널: 목록(급한 순 · 종류별) → 항목: 분석 요약(감지 → 원인 후보 → 영향 · 감지 시점 띠 → 근거 · 알림 성적표 → 확인 제안) · 상세 근거 · 조치 이력
+ *       → 담당자 처리(조사 등록 · 보류 · 상세 분석)
  * 데이터: data/ai_model.json — MILG 엔진이 실제로 계산한 결과물 (mct = 그 공구를 빼고 학습한 엔진이 가공마다 매긴 위험도).
  *         화면은 이 값을 그대로 그린다 (지어낸 값 없음). 처리 기록은 이 브라우저에만 저장 (데모).
  * 다른 MES 에 붙일 때는 같은 패널을 띄우고, 보고 있는 LOT 을 MILG.aiContext(lotId) 로 넘긴다.
@@ -10,7 +11,7 @@
   const M = window.MLNG, { esc, f, pct } = M, CFG = window.MLNG_CONFIG || {};
   const UNIT = Number(CFG.AI_UNIT_COST || 15000);
   const KEY = 'milg-ai-actions';
-  const st = { open: false, i: 0, ctx: '', tab: 'sum' };
+  const st = { open: false, i: 0, ctx: '', tab: 'sum', view: 'list', filter: 'all' };
   let acts = {};
   try { acts = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { acts = {}; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(acts)); } catch (e) { /* 저장 불가 환경 */ } };
@@ -114,34 +115,76 @@
     };
   }
 
+  // ── 한눈에 보는 값: 항목마다 «얼마나 급한가» (목록 · 상세 머리 공통)
+  function glance(A, r) {
+    if (r.k === 'mct') return { val: pc(r.run.p), unit: '위험도', fill: r.run.p, lv: r.run.p >= 0.9 ? 'danger' : 'warn', why: ((r.run.top || [])[0] || {}).label || '', proc: 'MCT 공구' };
+    const P = A.procs[r.k] || {}, low = (P.gate ?? 1) < 0.5, top = (r.top || []).find(t => t.slot !== 'up:has' && t.c > 0);
+    const why = top ? short((A.slot_ko || {})[top.slot] || top.slot) : '';
+    if (r.p != null) return { val: pc(r.p), unit: '불량 확률', fill: r.p, lv: low ? 'ref' : r.p >= 0.9 ? 'danger' : 'warn', why, proc: short(P.name || r.k) };
+    return { val: f(r.ratio, 1) + '배', unit: '예상 대비', fill: Math.min(1, r.ratio / 5), lv: low ? 'ref' : r.ratio >= 3 ? 'danger' : 'warn', why, proc: short(P.name || r.k) };
+  }
+  const ring = (g) => { const R = 30, C = 2 * Math.PI * R; return `<svg class="aiw-ring lv-${g.lv}" viewBox="0 0 76 76" role="img" aria-label="${g.unit} ${g.val}"><circle class="bg" cx="38" cy="38" r="${R}"/><circle class="fg" cx="38" cy="38" r="${R}" stroke-dasharray="${(C * Math.max(0.02, g.fill)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/><text x="38" y="37" text-anchor="middle">${g.val}</text><text class="u" x="38" y="50" text-anchor="middle">${g.unit}</text></svg>`; };
+
+  // ── MILG 에서만 보는 것 ① 감지 시점 띠: 가공 회차마다 한 칸 — 어느 회차에 알림이 떴고 교체 기준까지 몇 회 앞섰나
+  function leadStrip(a, per) {
+    const rs = a.runs;
+    const cells = rs.map(r => `<i class="${r.run === a.limit_run ? 'lim' : r.al ? 'al' : ''}${r.run === a.alert_run ? ' first' : ''}" title="${r.run}회차 · 위험도 ${pc(r.p)}"></i>`).join('');
+    const msg = a.lead != null ? `<b>교체 기준 ${a.lead}회 전</b> 감지 · 이후 가공 약 ${f(a.lead * per, 0)}개` : a.limit_run != null ? `교체 기준(${a.limit_run}회차) 이후 알림` : '교체 기준 미도달';
+    return `<div class="aiw-lead"><p>${msg}</p><div class="aiw-strip" style="--n:${rs.length}">${cells}</div>
+      <div class="aiw-lg"><span><i class="c-al"></i>알림 ${a.alert_run}회차~</span>${a.limit_run != null ? `<span><i class="c-lim"></i>교체 기준 ${a.limit_run}회차</span>` : ''}<span><i class="c-ok"></i>정상</span></div></div>`;
+  }
+  // ── MILG 에서만 보는 것 ② 알림 성적표: 이 알림 방식이 시험에서 실제로 맞힌 기록 — 놓친 것 · 오경보까지 그대로
+  function scoreCard(mc) {
+    const o = mc.ops, miss = o.over - o.caught, fa = Math.round(o.false_alarm * 100);
+    return `<div class="aiw-score"><div class="t"><b>${o.caught}<small>/${o.over}</small></b><span>교체 전 먼저 알림</span><div class="dots">${Array.from({ length: o.over }, (_, i) => `<i class="${i < o.caught ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="t"><b>${miss}<small>개</small></b><span>놓친 공구</span></div><div class="t"><b>${fa}<small>%</small></b><span>정상 가공 오경보</span></div></div>
+      <p class="aiw-note">이 공구를 학습에서 빼고 시험한 기록 · 공구 ${mc.n_tools}개 · 가공 ${mc.n_runs}회</p>`;
+  }
+  const trustBar = (g, rows) => `<div class="aiw-trust lv-${g < 0.5 ? 'ref' : 'ok'}"><div class="m"><i style="width:${Math.round(Math.max(0.03, Math.min(1, g)) * 100)}%"></i></div><b>${f(g, 2)}</b><span>모델 신뢰 · 지금까지 예측이 공정 평균보다 나았던 정도 · 비교 ${f(rows, 0)}건</span></div>`;
+
+  function listView(A, all) {
+    const kinds = ['공구', 'LOT', '부품'], cnt = k => all.filter(r => r.kind === k).length;
+    const rows = all.filter(r => st.filter === 'all' || r.kind === st.filter);
+    return `<div class="aiw-filter" role="tablist"><button class="${st.filter === 'all' ? 'on' : ''}" data-aiw="filter" data-f="all"><b>${all.length}</b>전체</button>
+        ${kinds.map(k => `<button class="${st.filter === k ? 'on' : ''}" data-aiw="filter" data-f="${k}"><b>${cnt(k)}</b>${k}</button>`).join('')}</div>
+      <div class="aiw-body aiw-list">${rows.map(r => { const g = glance(A, r), act = acts[r.id];
+        return `<button class="aiw-item lv-${g.lv}${act ? ' done' : ''}" data-aiw="open" data-id="${esc(r.id)}"><span class="id"><b class="mono">${esc(r.id)}</b><small>${esc(g.proc)}${g.why ? ' · ' + esc(g.why) : ''}</small></span>
+          ${act ? `<span class="tag ${act.s === 'reg' ? 'j-ok' : 'j-none'}">${act.s === 'reg' ? '조사 등록' : '보류'}</span>` : ''}<span class="v"><b>${g.val}</b><i><u style="width:${Math.round(g.fill * 100)}%"></u></i></span></button>`; }).join('') || '<div class="aiw-empty">해당 항목 없음</div>'}</div>
+      <footer><p>위험도 · 불량 확률 · 예상 대비 순 · 회색 = 모델 신뢰 낮음(참고용)</p></footer>`;
+  }
+
   function panel() {
     const A = M.aiModel && M.aiModel(), all = items();
     if (!A) return '<div class="aiw-empty">분석 결과 불러오는 중…</div>';
     if (!all.length) return '<div class="aiw-empty">감지된 항목 없음</div>';
-    let i = st.ctx ? all.findIndex(r => r.id === st.ctx || r.lot === st.ctx) : st.i;
-    if (i < 0) i = 0;
-    st.i = Math.min(i, all.length - 1);
-    const r = all[st.i], v = model(A, r), act = acts[r.id], nh = Object.keys(acts).length;
-    const sum = `<div class="aiw-alert"><i>!</i><b>${esc(v.head)}</b></div>
-        <dl class="aiw-kv"><dt>감지</dt><dd>${v.det}</dd></dl>
+    if (st.ctx) { const k = all.findIndex(r => r.id === st.ctx || r.lot === st.ctx); st.i = k < 0 ? 0 : k; st.view = 'detail'; }
+    if (st.view !== 'detail') return listView(A, all);
+    st.i = Math.min(st.i, all.length - 1);
+    const r = all[st.i], v = model(A, r), g = glance(A, r), act = acts[r.id], nh = Object.keys(acts).length, mct = r.k === 'mct';
+    const P = A.procs[r.k] || {}, src = (A.sources || []).find(s => s.key === r.k) || {};
+    const mx = Math.max(...v.cands.map(c => c.c), 0.01);
+    const sum = `<div class="aiw-hero">${ring(g)}<div><b>${esc(v.head)}</b><dl class="aiw-kv"><dt>감지</dt><dd>${v.det}</dd></dl></div></div>
         <div class="aiw-sec"><span>원인 후보</span><span>기여</span></div>
-        ${v.cands.length ? v.cands.map((c, j) => `<div class="aiw-cand${j ? ' sub' : ''}"><div class="r"><i>${j + 1}</i><b>${esc(c.name)}</b><em class="${c.hi ? 'hi' : ''}">${c.hi ? '높음' : '검토'}</em></div><p>${esc(c.sub)}</p></div>`).join('') : '<div class="aiw-cand sub"><p class="none">두드러진 조건 없음</p></div>'}
-        ${v.chart ? `<div class="aiw-sec"><span>${esc(v.chartT)}</span><span>${esc(v.chartR)}</span></div>${v.chart}${v.legend.length ? `<div class="aiw-lg">${v.legend.map(([c, t]) => `<span><i class="${c}"></i>${esc(t)}</span>`).join('')}</div>` : ''}` : ''}
-        <dl class="aiw-kv line"><dt>영향</dt><dd>${v.impact}</dd><dt>근거</dt><dd>${v.basis}</dd><dt>확인 제안</dt><dd>${v.suggest.map(esc).join('<br>')}</dd></dl>
-        ${v.low ? '<div class="aiw-warn">모델 신뢰 낮음 · 참고용</div>' : ''}`;
-    const det = `<dl class="aiw-rows">${v.detail.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>
+        ${v.cands.length ? v.cands.map((c, j) => `<div class="aiw-cand"><i>${j + 1}</i><b>${esc(c.name)}</b><span class="d ${/낮음/.test(c.sub) ? 'dn' : 'up'}">${/낮음/.test(c.sub) ? '↓ 낮음' : '↑ 높음'}${/교체 후 변화/.test(c.sub) ? ' · 교체 후 변화' : ''}</span><span class="bar"><u style="width:${Math.round(c.c / mx * 100)}%"></u></span><em class="${c.hi ? 'hi' : ''}">${c.hi ? '높음' : '검토'}</em></div>`).join('') : '<p class="aiw-note">두드러진 조건 없음</p>'}
+        <div class="aiw-sec"><span>영향${mct ? ' · 감지 시점' : ''}</span>${mct ? '<span class="only">MILG</span>' : '<span></span>'}</div>
+        ${mct ? leadStrip(r.ai, ((M.S.mach || {}).parts_per_run) || 0) : `<p class="aiw-line">${v.impact}</p>`}
+        <div class="aiw-sec"><span>근거${mct ? ' · 알림 성적표' : ' · 모델 신뢰'}</span><span class="only">MILG</span></div>
+        ${mct ? scoreCard(A.mct) : trustBar(P.gate ?? 1, src.rows || 0)}
+        <div class="aiw-sec"><span>확인 제안</span><span></span></div>
+        <ul class="aiw-todo">${v.suggest.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    const det = `${v.chart ? `<div class="aiw-sec first"><span>${esc(v.chartT)}</span><span>${esc(v.chartR)}</span></div>${v.chart}${v.legend.length ? `<div class="aiw-lg">${v.legend.map(([c, t]) => `<span><i class="${c}"></i>${esc(t)}</span>`).join('')}</div>` : ''}` : ''}
+        <dl class="aiw-rows">${v.detail.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>
         ${v.runs.length ? `<div class="aiw-sec"><span>알림 기준 초과 회차</span><span>위험도</span></div><dl class="aiw-rows">${v.runs.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : ''}`;
     const hist = nh ? Object.entries(acts).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at))).map(([id, a]) =>
       `<button class="aiw-h" data-aiw="goto" data-id="${esc(id)}"><b class="mono">${esc(id)}</b><span class="tag ${a.s === 'reg' ? 'j-ok' : 'j-none'}">${a.s === 'reg' ? '조사 등록' : '보류'}</span><small>${esc(a.at)}</small></button>`).join('') : '<div class="aiw-empty">처리 기록 없음</div>';
     const tab = (k, t) => `<button class="${st.tab === k ? 'on' : ''}" data-aiw="tab" data-tab="${k}" role="tab" aria-selected="${st.tab === k}">${t}</button>`;
-    return `<div class="aiw-meta"><span>공정 분석</span><span><i></i>${esc(v.src)}</span></div>
-      <div class="aiw-ctx"><div><b class="mono">${esc(r.id)}</b><small>${esc(v.proc)}</small></div><span class="tag ${v.status[0]}">${v.status[1]}</span>
+    return `<div class="aiw-ctx"><button class="back" data-aiw="list" aria-label="목록으로">‹ 목록</button><div><b class="mono">${esc(r.id)}</b><small>${esc(v.proc)}</small></div><span class="tag ${v.status[0]}">${v.status[1]}</span>
         <span class="aiw-nav"><button data-aiw="prev" aria-label="이전">‹</button><small>${st.i + 1} / ${all.length}</small><button data-aiw="next" aria-label="다음">›</button></span></div>
       <div class="aiw-tabs" role="tablist">${tab('sum', '분석 요약')}${tab('det', '상세 근거')}${tab('hist', `조치 이력 ${nh}`)}</div>
       <div class="aiw-body">${st.tab === 'det' ? det : st.tab === 'hist' ? hist : sum}</div>
       <footer>${act ? `<div class="aiw-done"><span class="tag ${act.s === 'reg' ? 'j-ok' : 'j-none'}">${act.s === 'reg' ? '조사 등록' : '보류'}</span><span class="muted">${esc(act.at)}</span><button class="btn sm" data-aiw="undo">취소</button></div>`
         : `<div class="aiw-act"><button class="btn pri" data-aiw="reg">조사 등록</button><button class="btn" data-aiw="hold">보류</button><button class="btn" data-aiw="more">상세 분석</button></div>`}
-        <p>원인 후보는 담당자 확인이 필요합니다</p></footer>`;
+        <p>원인 후보는 담당자 확인이 필요합니다${v.low ? ' · 모델 신뢰 낮음(참고용)' : ''}</p></footer>`;
   }
 
   const WM = '<span class="aiw-wm">MILG</span><span class="aiw-ai">AI</span>';
@@ -155,7 +198,7 @@
     }
     const n = open().length, keep = root.querySelector('.aiw-body'), top = keep ? keep.scrollTop : 0;
     root.innerHTML = `<button class="aiw-fab" data-aiw="toggle" aria-expanded="${st.open}" aria-label="MILG AI 분석 패널">${WM}<span class="aiw-lbl">분석 패널</span>${n ? `<span class="aiw-badge">${n}</span>` : ''}</button>
-      ${st.open ? `<section class="aiw-panel" role="dialog" aria-label="MILG AI 분석"><header><div class="aiw-brand">${WM}</div><button data-aiw="toggle" aria-label="닫기">×</button></header>${panel()}</section>` : ''}`;
+      ${st.open ? `<section class="aiw-panel" role="dialog" aria-label="MILG AI 분석"><header><div class="aiw-brand">${WM}</div><span class="aiw-open">미처리 <b>${n}</b></span><button data-aiw="toggle" aria-label="닫기">×</button></header>${panel()}</section>` : ''}`;
     const body = root.querySelector('.aiw-body');
     if (body && st.keep) body.scrollTop = top;
     st.keep = false;
@@ -167,9 +210,11 @@
     const a = b.dataset.aiw, all = items(), cur = all[st.i];
     if (a === 'toggle') { st.open = !st.open; if (st.open && M.aiLoad) M.aiLoad(); }
     if (a === 'tab') st.tab = b.dataset.tab;
+    if (a === 'filter') st.filter = b.dataset.f;
+    if (a === 'list') { st.ctx = ''; st.view = 'list'; st.keep = false; }
+    if (a === 'open' || a === 'goto') { const j = all.findIndex(r => r.id === b.dataset.id); if (j >= 0) { st.ctx = ''; st.i = j; st.tab = 'sum'; st.view = 'detail'; } }
     if (a === 'prev') { st.ctx = ''; st.i = (st.i - 1 + all.length) % all.length; }
     if (a === 'next') { st.ctx = ''; st.i = (st.i + 1) % all.length; }
-    if (a === 'goto') { const j = all.findIndex(r => r.id === b.dataset.id); if (j >= 0) { st.ctx = ''; st.i = j; st.tab = 'sum'; } }
     if ((a === 'reg' || a === 'hold') && cur) { acts[cur.id] = { s: a, at: now() }; save(); st.keep = true; }
     if (a === 'undo' && cur) { delete acts[cur.id]; save(); st.keep = true; }
     if (a === 'more' && cur) { if (cur.k === 'mct') M.nav('mach:' + cur.id); else { if (M.aiPick) M.aiPick(cur.id); M.nav('tx_lots'); } }
