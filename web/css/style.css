@@ -1308,4 +1308,5 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .aiw-todo li{position:relative;padding:3px 0 3px 22px;line-height:1.55}
 .aiw-todo li::before{content:'';position:absolute;left:1px;top:7px;width:13px;height:13px;border:1.5px solid var(--brand-line);border-radius:4px;background:var(--surface)}
 .aiw-panel footer p{margin-top:7px}
+.aiw-mes{display:block;width:100%;margin-top:14px;padding:9px 12px;border:1px dashed var(--line-in);border-radius:8px;background:none;color:var(--brand);font-size:12.5px;cursor:pointer}.aiw-mes:hover{background:var(--brand-soft);border-color:var(--brand-line)}
 @media(max-width:640px){.aiw-nav small{display:none}.aiw-filter{gap:6px;padding:0 12px 10px}.aiw-cand{grid-template-columns:18px minmax(0,1fr) auto 38px}.aiw-cand .bar{display:none}.aiw-score .t span{white-space:normal}}

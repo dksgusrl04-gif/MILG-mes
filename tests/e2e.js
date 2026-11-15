@@ -59,12 +59,14 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); console.log(`${c ? '�
   await p.click('#aiw [data-aiw="hold"]'); await p.click('#aiw [data-tab="hist"]'); await W(200);
   ok(await ev(() => document.querySelectorAll('#aiw .aiw-h').length === 1 && /보류/.test(document.querySelector('#aiw .aiw-h').innerText)), 'MILG AI 패널 — 조치 이력 탭');
   await p.click('#aiw [data-aiw="undo"]'); await p.click('#aiw [data-tab="sum"]'); await W(200);
-  await p.click('#aiw [data-aiw="more"]'); await W(400);
-  ok(await ev(() => document.querySelector('#drawer').classList.contains('on') && /MILG 위험도/.test(document.querySelector('#dbody').innerText)), '공구 상세 분석 → 공구 서랍의 MILG 위험도');
+  await p.click('#aiw [data-aiw="more"]'); await W(300);
+  ok(await ev(() => !!document.querySelector('#aiw .aiw-chart .ln') && !document.querySelector('#drawer').classList.contains('on') && /요약 보기/.test(document.querySelector('#aiw footer').innerText)), '상세 분석 → 위젯 안에서 상세 근거 (화면 이동 없음)');
+  await p.click('#aiw [data-aiw="mes"]'); await W(400);
+  ok(await ev(() => !document.querySelector('#aiw .aiw-panel') && document.querySelector('#drawer').classList.contains('on') && /MILG 위험도/.test(document.querySelector('#dbody').innerText)), 'MES 화면에서 열기 → 패널 접힘 · 공구 서랍의 MILG 위험도');
   await ev(() => document.querySelector('#shade').click()); await W(200);
   await ev(() => MLNG.aiContext(MLNG.aiWidget.items().find(r => r.k !== 'mct').id)); await W(300);
-  await p.click('#aiw [data-aiw="more"]'); await W(400);
-  ok(await ev(() => MLNG.cur === 'tx_lots'), '상세 분석 → LOT 원인 추적');
+  await p.click('#aiw [data-aiw="more"]'); await W(300); await p.click('#aiw [data-aiw="mes"]'); await W(400);
+  ok(await ev(() => MLNG.cur === 'tx_lots' && !document.querySelector('#aiw .aiw-panel')), 'LOT 상세 분석 → MES 화면에서 열기 → LOT 원인 추적');
   await go('mach_home'); await W();
   ok(await ev(() => /MILG 위험도/.test(document.querySelector('#view').innerText) && /먼저 알림/.test(document.querySelector('#view').innerText)), 'MCT 현황 — MILG 위험도 · 엔진 검증');
   await go('mach_tools'); await W();
@@ -72,7 +74,7 @@ const ok = (c, m) => { if (c) pass++; else fails.push(m); console.log(`${c ? '�
   await go('xai'); await W(); await p.click('[data-xa="tab|mct"]'); await W();
   ok(await ev(() => { const t = document.querySelector('#view').innerText; return /기준선 비교/.test(t) && /범용 부스팅/.test(t) && /MES 가공 기록 적용/.test(t); }), '공정 통합 AI — MCT 공구 모델 탭');
   ok(await ev(() => { const t = document.querySelector('#view').innerText; return !MLNG.aiModel().packs || (/학습 팩 검증/.test(t) && /사출/.test(t) && /(적용|보류)/.test(t)); }), '공정 통합 AI — 사출 · 프레스 · 용접 학습 팩 검증 표');
-  await p.click('#aiw .aiw-panel header [data-aiw="toggle"]'); await W(200);
+  await ev(() => { const x = document.querySelector('#aiw .aiw-panel header [data-aiw="toggle"]'); if (x) x.click(); }); await W(200);
 
   // 2.0 신뢰 계층
   await go('net_ledger'); await W(); await p.click('#lg-verify'); await W(800); ok(/모두 사슬과 서명이 맞습니다/.test(await note()), '원장 전체 검증');

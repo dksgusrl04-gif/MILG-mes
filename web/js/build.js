@@ -1,6 +1,6 @@
 /* 자동 생성 — tools/stamp_version.py. 손으로 고치지 않는다 */
 window.MLNG_BUILD = {
- "hash": "5e6149cf4b774ec1235c2819bab2929b448c124cc18847fe31c2b7d1be8a2d0e",
+ "hash": "e35652cab005e8ec915df67815fed251c7246934ef16a287274624da268d99de",
  "files": {
   "js/runtime.js": "278a8aece5a7e153",
   "js/config.js": "cc588350eb35c6a6",
@@ -45,9 +45,9 @@ window.MLNG_BUILD = {
   "js/mod_assume.js": "4100619fabecf235",
   "js/mod_spc.js": "ae3fef41dffa8ad4",
   "js/mod_ai.js": "819d6bdbf153cf9d",
-  "js/mod_widget.js": "55d9a90584bb82b2",
+  "js/mod_widget.js": "883edc888cef1d73",
   "js/mod_flow.js": "4ea791b81444d44b",
   "js/boot.js": "ff48c44de6b1a781",
-  "css/style.css": "b796b0b0992e9999"
+  "css/style.css": "2c5f6819c4d7ff6b"
  }
 };

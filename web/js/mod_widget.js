@@ -174,7 +174,8 @@
         <ul class="aiw-todo">${v.suggest.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     const det = `${v.chart ? `<div class="aiw-sec first"><span>${esc(v.chartT)}</span><span>${esc(v.chartR)}</span></div>${v.chart}${v.legend.length ? `<div class="aiw-lg">${v.legend.map(([c, t]) => `<span><i class="${c}"></i>${esc(t)}</span>`).join('')}</div>` : ''}` : ''}
         <dl class="aiw-rows">${v.detail.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>
-        ${v.runs.length ? `<div class="aiw-sec"><span>알림 기준 초과 회차</span><span>위험도</span></div><dl class="aiw-rows">${v.runs.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : ''}`;
+        ${v.runs.length ? `<div class="aiw-sec"><span>알림 기준 초과 회차</span><span>위험도</span></div><dl class="aiw-rows">${v.runs.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('')}</dl>` : ''}
+        <button class="aiw-mes" data-aiw="mes">MES 화면에서 열기 ↗</button>`;
     const hist = nh ? Object.entries(acts).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at))).map(([id, a]) =>
       `<button class="aiw-h" data-aiw="goto" data-id="${esc(id)}"><b class="mono">${esc(id)}</b><span class="tag ${a.s === 'reg' ? 'j-ok' : 'j-none'}">${a.s === 'reg' ? '조사 등록' : '보류'}</span><small>${esc(a.at)}</small></button>`).join('') : '<div class="aiw-empty">처리 기록 없음</div>';
     const tab = (k, t) => `<button class="${st.tab === k ? 'on' : ''}" data-aiw="tab" data-tab="${k}" role="tab" aria-selected="${st.tab === k}">${t}</button>`;
@@ -183,7 +184,7 @@
       <div class="aiw-tabs" role="tablist">${tab('sum', '분석 요약')}${tab('det', '상세 근거')}${tab('hist', `조치 이력 ${nh}`)}</div>
       <div class="aiw-body">${st.tab === 'det' ? det : st.tab === 'hist' ? hist : sum}</div>
       <footer>${act ? `<div class="aiw-done"><span class="tag ${act.s === 'reg' ? 'j-ok' : 'j-none'}">${act.s === 'reg' ? '조사 등록' : '보류'}</span><span class="muted">${esc(act.at)}</span><button class="btn sm" data-aiw="undo">취소</button></div>`
-        : `<div class="aiw-act"><button class="btn pri" data-aiw="reg">조사 등록</button><button class="btn" data-aiw="hold">보류</button><button class="btn" data-aiw="more">상세 분석</button></div>`}
+        : `<div class="aiw-act"><button class="btn pri" data-aiw="reg">조사 등록</button><button class="btn" data-aiw="hold">보류</button><button class="btn" data-aiw="more">${st.tab === 'det' ? '요약 보기' : '상세 분석'}</button></div>`}
         <p>원인 후보는 담당자 확인이 필요합니다${v.low ? ' · 모델 신뢰 낮음(참고용)' : ''}</p></footer>`;
   }
 
@@ -217,7 +218,8 @@
     if (a === 'next') { st.ctx = ''; st.i = (st.i + 1) % all.length; }
     if ((a === 'reg' || a === 'hold') && cur) { acts[cur.id] = { s: a, at: now() }; save(); st.keep = true; }
     if (a === 'undo' && cur) { delete acts[cur.id]; save(); st.keep = true; }
-    if (a === 'more' && cur) { if (cur.k === 'mct') M.nav('mach:' + cur.id); else { if (M.aiPick) M.aiPick(cur.id); M.nav('tx_lots'); } }
+    if (a === 'more') st.tab = st.tab === 'det' ? 'sum' : 'det';         // 상세 분석은 위젯 안에서 — 다른 MES 에 붙여도 그대로 동작한다
+    if (a === 'mes' && cur) { st.open = false; if (cur.k === 'mct') M.nav('mach:' + cur.id); else { if (M.aiPick) M.aiPick(cur.id); M.nav('tx_lots'); } }   // 패널을 접고 MES 의 해당 화면으로
     draw();
   }
 
