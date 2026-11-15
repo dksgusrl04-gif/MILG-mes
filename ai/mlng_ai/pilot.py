@@ -530,6 +530,8 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
     admin_token = admin_path.read_text(encoding='utf-8').strip()
     from .learning import LearningManager, Busy
     learning = LearningManager(engine)
+    from .onboarding import Onboarding
+    onboarding = Onboarding(engine)
     page = (Path(__file__).parent/'pilot_ui.html').read_bytes()
     demo_page = (Path(__file__).parent/'demo_ui.html').read_bytes()
     widget = (Path(__file__).resolve().parents[2]/'web'/'milg-widget.js').read_bytes()
@@ -598,12 +600,14 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
                 return self.respond(200, demo_page, 'text/html; charset=utf-8')
             if self.path == '/operations':
                 return self.respond(200,(Path(__file__).parent/'operations_ui.html').read_bytes(),'text/html; charset=utf-8')
+            if self.path == '/connect':
+                return self.respond(200,(Path(__file__).parent/'onboarding_ui.html').read_bytes(),'text/html; charset=utf-8')
             return self.respond(404, {'error': 'Not found'})
 
         def do_POST(self):
             if self.headers.get('Origin') and self.headers['Origin'] not in allowed_origins and self.headers['Origin'] not in ('http://127.0.0.1:'+str(port),'http://localhost:'+str(port)):
                 return self.respond(403,{'error':'Origin is not allowed'})
-            admin = self.path in ('/api/learning/configure','/api/learning/rollback')
+            admin = self.path in ('/api/learning/configure','/api/learning/rollback') or (self.path.startswith('/api/onboarding/') and self.path!='/api/onboarding/ingest')
             expected_token = admin_token if admin else token
             if not secrets.compare_digest(self.headers.get('Authorization',''), 'Bearer '+expected_token):
                 return self.respond(401, {'error': 'Pilot token required'})
@@ -636,6 +640,18 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
                     result = learning.configure(**body)
                 elif self.path == '/api/learning/rollback':
                     result = learning.rollback(**body)
+                elif self.path == '/api/onboarding/inspect':
+                    result = onboarding.inspect(**body)
+                elif self.path == '/api/onboarding/trial':
+                    result = onboarding.trial(**body)
+                elif self.path == '/api/onboarding/save':
+                    result = onboarding.save(**body)
+                elif self.path == '/api/onboarding/profiles':
+                    result = onboarding.profiles()
+                elif self.path == '/api/onboarding/enable':
+                    result = onboarding.enable(**body)
+                elif self.path == '/api/onboarding/ingest':
+                    result = onboarding.ingest(**body)
                 elif self.path == '/api/calibrate':
                     result = engine.calibrate(body['context'])
                 else:

@@ -351,6 +351,8 @@ class LearningManager:
 
     def tick(self):
         with exclusive(self.engine.state):
+            from .onboarding import Onboarding
+            connections=Onboarding(self.engine).poll()
             from .learning_inbox import ingest
             inbox=ingest(self.engine)
             with self.engine.db() as db:
@@ -391,7 +393,7 @@ class LearningManager:
                 except ValueError as exc: item.update(status='waiting',reason=str(exc))
                 except Exception as exc: item.update(status='error',reason=str(exc))
                 results.append(item)
-            result=dict(updated=stamp(),policies=results,inbox=inbox)
+            result=dict(updated=stamp(),policies=results,inbox=inbox,connections=connections)
             if policies:
                 from .delivery import backup
                 folder=self.engine.state/'backups'/datetime.now(timezone.utc).strftime('%Y%m%d')

@@ -148,6 +148,10 @@ def backup(state, destination):
         if pending.is_symlink() or not pending.resolve().is_relative_to((state/'inbox').resolve()): continue
         dest=destination/'inbox'/pending.name;dest.parent.mkdir(exist_ok=True)
         shutil.copyfile(pending,dest)
+    for pending in (state/'connections').glob('*/inbox/*.ready.*'):
+        if pending.is_symlink() or not pending.resolve().is_relative_to((state/'connections').resolve()):continue
+        dest=destination/pending.relative_to(state);dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(pending,dest)
     checksums = {p.relative_to(destination).as_posix():digest(p) for p in destination.rglob('*') if p.is_file()}
     write_json(destination/'backup.json', {'format':'milg_private_backup_v1', 'private':True,
         'created':datetime.now(timezone.utc).isoformat(), 'release_id':manifest['id'], 'files':checksums})
@@ -171,6 +175,7 @@ def restore(source, state):
             dest = inside(state, name[len('field-state/'):])
         elif name == 'pilot.sqlite3': dest = state/name
         elif name.startswith('inbox/'): dest = inside(state,name)
+        elif name.startswith('connections/'): dest = inside(state,name)
         else: raise ValueError('Unsupported backup member')
         dest.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(src,dest)
     write_json(state/'pilot-active.json', {'release':str(release), 'sha256':digest(release/'release.json')})
@@ -183,6 +188,10 @@ def restore(source, state):
                 db.execute('UPDATE learning_policies SET config=? WHERE scope=? AND process=?',
                            (json.dumps(config),scope,process))
             db.commit()
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='connections'").fetchone():
+            db.execute('UPDATE connections SET enabled=0');db.commit()
+            for (identity,) in db.execute('SELECT id FROM connections'):
+                inside(state,'connections/'+identity+'/inbox').mkdir(parents=True,exist_ok=True)
     return state
 
 
@@ -296,6 +305,7 @@ def build_package(state, out, with_wheels=False):
     docs=repo/'ai'/'PRECONTRACT_READINESS_KO.md'
     shutil.copyfile(docs,out/'READ_ME_KO.md')
     shutil.copyfile(repo/'ai'/'AUTOMATIC_LEARNING_KO.md',out/'AUTOMATIC_LEARNING_KO.md')
+    shutil.copyfile(repo/'ai'/'ONBOARDING_KO.md',out/'ONBOARDING_KO.md')
     write_json(out/'learning-policy.example.json',{'process':'pressfit','context':{
         'machine_id':'REPLACE_MACHINE','part_number':'REPLACE_PART','program':'REPLACE_PROGRAM_VERSION'},
         'settings':{'enabled':True,'mode':'quality'},'actor':'MILG-deployment-engineer'})
