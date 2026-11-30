@@ -4,6 +4,11 @@
   .score(df)                            이상 점수 · 가장 크게 벗어난 칼럼 · 기준 유무
   임계값                                 기준 기간 점수의 q 분위 (기본 99% → 기준 기간 알림 1%)
 
+기준 다듬기(trim, 선택): 라벨 없이 잡은 기준 기간(설치 첫 주 등)에는 불량이 섞일 수 있다.
+  trim=0.05~0.1 이면 그룹마다 점수 상위 trim 비율을 빼고 다시 학습하기를 rounds 번 반복한다.
+  공개 데이터 점검(2026-11-30): Bosch CNC 각 설비 첫 기간(불량 섞임, 라벨 미사용) 기준 AUC 0.59 → 0.69,
+  MetroPT-3 고장 섞인 기준 0.982 → 0.987. 정상이 확인된 깨끗한 기준에서는 오히려 낮아질 수 있어(0.94 → 0.85) 기본값은 0(끔).
+
 정답이 없으니 «불량을 맞혔다» 는 주장은 하지 않는다. 평가는
   · 오경보율: 학습에 쓰지 않은 이후 기간의 정상 데이터에서 알림 비율
   · (정답이 있는 데이터로) 방법 검증: 점수가 실제 마모 · 불량과 함께 오르는가
@@ -23,8 +28,11 @@ def condition_columns(df: pd.DataFrame, meta: dict | None = None) -> list[str]:
 
 
 class NormalBaseline:
-    def __init__(self, q: float = 0.99, min_rows: int = 20, zcap: float = 10.0):
+    def __init__(self, q: float = 0.99, min_rows: int = 20, zcap: float = 10.0, trim: float = 0.0, rounds: int = 2):
         self.q, self.min_rows, self.zcap = q, min_rows, zcap
+        if not 0.0 <= trim < 0.5:
+            raise ValueError('trim must be in [0, 0.5)')
+        self.trim, self.rounds = float(trim), int(rounds)
         self.cols: list[str] = []
         self.ref: dict = {}          # 그룹 → (중앙값, 산포, 임계값, 행 수)
 
@@ -43,6 +51,22 @@ class NormalBaseline:
         return np.sqrt((Z * Z).mean(1))
 
     def fit(self, df: pd.DataFrame, cols: list[str], group=None):
+        if self.trim > 0:
+            d = df
+            for _ in range(max(1, self.rounds)):
+                self.ref = {}
+                self._fit(d, cols, group)
+                s = self.score(d)['score']
+                lim = s.groupby(self._key(d, group).to_numpy()).transform(lambda v: v.quantile(1 - self.trim))
+                keep = (s <= lim) | s.isna()
+                if keep.all():
+                    break
+                d = d[keep.to_numpy()]
+            self.ref = {}
+            return self._fit(d, cols, group)
+        return self._fit(df, cols, group)
+
+    def _fit(self, df: pd.DataFrame, cols: list[str], group=None):
         self.cols, self.group = list(cols), group
         X = df[self.cols].to_numpy(float)
         keys = self._key(df, group).to_numpy()
@@ -81,5 +105,5 @@ class NormalBaseline:
         return pd.DataFrame({'score': out, 'threshold': thr, 'alert': out > thr, 'top': top, 'own_baseline': own}, index=df.index)
 
     def to_dict(self) -> dict:
-        return {'q': self.q, 'cols': self.cols, 'group': self.group,
+        return {'q': self.q, 'trim': self.trim, 'cols': self.cols, 'group': self.group,
                 'ref': {k: {'median': list(map(float, v[0])), 'scale': list(map(float, v[1])), 'threshold': v[2], 'rows': v[3]} for k, v in self.ref.items()}}
