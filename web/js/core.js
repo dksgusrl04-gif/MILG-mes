@@ -210,8 +210,11 @@
   function rail() {
     const vs = M.views(), w = M.where(M.cur) || {};
     $('#plant').textContent = `${M.S.factory.name}${M.S.factory.line ? ' · ' + M.S.factory.line : ''}`;
-    const main = M.NAV.filter(it => it.tabs.some(tb => keysOf(tb).some(k => vs[k]))).map(it => { const first = it.tabs.map(tb => tb[0]).find(k => vs[k]);
-      return `<button data-k="${first}" data-item="${it.id}" class="${w.item === it ? 'on' : ''}">${M.ic(it.i)}<span>${esc(it.t)}</span></button>`; }).join('');
+    const WORK = new Set(['home', 'order', 'mat', 'plan', 'pop', 'proc']);   // 회사 사이트 위젯 데모와 같은 메뉴 묶음: WORKSPACE · MANAGEMENT
+    const navBtn = it => { const first = it.tabs.map(tb => tb[0]).find(k => vs[k]);
+      return `<button data-k="${first}" data-item="${it.id}" class="${w.item === it ? 'on' : ''}">${M.ic(it.i)}<span>${esc(it.t)}</span></button>`; };
+    const shown = M.NAV.filter(it => it.tabs.some(tb => keysOf(tb).some(k => vs[k])));
+    const main = `<div class="ncap">WORKSPACE</div>${shown.filter(it => WORK.has(it.id)).map(navBtn).join('')}<div class="ncap">MANAGEMENT</div>${shown.filter(it => !WORK.has(it.id)).map(navBtn).join('')}`;
     const more = moreGroups().map(([g, xs]) => `<div class="ngrp">${esc(g)}</div>` + xs.map(([k, t]) => `<button data-k="${k}" class="sm ${k === M.cur ? 'on' : ''}"><span>${esc(t)}</span></button>`).join('')).join('');
     $('#nav').innerHTML = `<div class="nmain">${main}</div>
       <button class="nmore ${moreOpen || w.more ? 'open' : ''}" id="nmore"><span>더보기</span><small>분석 · AI · 데이터 신뢰 · 시스템</small><i>›</i></button>
@@ -223,6 +226,7 @@
     pill();
     const u = D.user();
     $('#who').textContent = u ? `${u.name} · ${u.role === 'manager' ? '관리자' : '작업자'}` : '';
+    const av = $('#avatar'), un = $('#uname'); if (av) av.textContent = u && u.name ? u.name.slice(0, 1) : 'M'; if (un) un.textContent = u ? u.name : '';
   }
   M.rail = rail;
   // 메뉴는 다시 그리지 않고 선택 표시만 옮긴다
@@ -250,7 +254,10 @@
     let title = M.cur, grp = '';
     if (w && w.item) { title = w.item.tabs.length > 1 || w.tab[2] ? w.tab[1] : w.item.t; grp = w.item.tabs.length > 1 || w.tab[2] ? w.item.t : ''; }
     else if (w) { title = w.tab[1]; grp = '더보기 · ' + w.more; }
-    $('#ttl').textContent = title; $('#crumb').textContent = grp;
+    $('#ttl').textContent = title;
+    const fac = M.S.factory || {}, sec = grp || (w && w.item ? w.item.t : '') || '';
+    $('#crumb').innerHTML = [fac.name, sec !== title ? sec : '', `<b>${esc(title)}</b>`].filter(Boolean).map((x, i, a) => i < a.length - 1 ? esc(x) : x).join('<span class="sl">/</span>');
+    const ps = $('#psub'); if (ps) ps.textContent = [fac.line, sec && sec !== title ? sec : ''].filter(Boolean).join(' · ');
     updBar(); pill(); tabs();
     const v = M.views()[M.cur];
     $('#view').innerHTML = v ? v() : '';

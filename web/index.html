@@ -4,25 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MILG MES</title>
-<link rel="stylesheet" href="css/style.css?v=2c5f6819">
+<link rel="stylesheet" href="css/style.css?v=25b3251d">
 <script>/* 화면을 그리기 전에 저장된 테마를 적용 — 깜빡임 방지 */
 try{var t=localStorage.getItem("mlng_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body>
 <div id="app">
   <aside id="rail">
-    <div class="brand"><div class="mark">MILG</div><div class="nm">MES</div></div>
+    <div class="brand"><div class="mark">MILG</div><div class="nm">MANUFACTURING SYSTEM</div></div>
     <div class="plant" id="plant"></div>
     <nav id="nav"></nav>
-    <div class="rfoot"><div id="who"></div><button class="out" id="logout">로그아웃</button></div>
+    <div class="rfoot"><div class="sidebottom"><span class="sdot"></span> MES 데모 환경<br>MES UI / MILG AI Widget<br><small>© 2026 MILG</small></div><div class="rwho"><div id="who"></div><button class="out" id="logout">로그아웃</button></div></div>
   </aside>
   <main id="main">
     <header id="top">
-      <div><div class="crumb" id="crumb"></div><h1 id="ttl"></h1></div>
+      <div class="crumb" id="crumb"></div>
       <div class="sp"></div>
       <div class="upd" id="upd"></div>
       <button class="themebtn" id="themebtn" title="화면 테마 바꾸기"></button>
+      <span class="avatar" id="avatar" aria-hidden="true"></span><span class="uname" id="uname"></span>
     </header>
+    <div id="phead"><h1 id="ttl"></h1><p id="psub"></p></div>
     <nav id="tabs" hidden></nav>
     <section id="view"></section>
   </main>
@@ -57,7 +59,7 @@ try{var t=localStorage.getItem("mlng_theme");if(t==="light"||t==="dark")document
 <script src="js/runtime.js?v=278a8aec"></script>
 <script src="js/config.js?v=cc588350"></script>
 <script src="js/data.js?v=5019365e"></script>
-<script src="js/core.js?v=2321def6"></script>
+<script src="js/core.js?v=b881abd9"></script>
 <script src="js/xlsx.js?v=d0769185"></script>
 <script src="js/mod_common.js?v=69c2fc97"></script>
 <script src="js/mod_line.js?v=c8025428"></script>
@@ -97,7 +99,7 @@ try{var t=localStorage.getItem("mlng_theme");if(t==="light"||t==="dark")document
 <script src="js/mod_assume.js?v=4100619f"></script>
 <script src="js/mod_spc.js?v=ae3fef41"></script>
 <script src="js/mod_ai.js?v=819d6bdb"></script>
-<script src="js/mod_widget.js?v=883edc88"></script>
+<script src="js/mod_widget.js?v=f4b8e903"></script>
 <script src="js/mod_flow.js?v=4ea791b8"></script>
 <script src="js/boot.js?v=ff48c44d"></script>
 </body>
