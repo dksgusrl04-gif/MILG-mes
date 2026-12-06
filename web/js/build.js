@@ -1,11 +1,11 @@
 /* 자동 생성 — tools/stamp_version.py. 손으로 고치지 않는다 */
 window.MLNG_BUILD = {
- "hash": "e35652cab005e8ec915df67815fed251c7246934ef16a287274624da268d99de",
+ "hash": "56432433d12df0e08c87a77f966c8704a25d8e4e326613b584acc55fe72b59c8",
  "files": {
   "js/runtime.js": "278a8aece5a7e153",
   "js/config.js": "cc588350eb35c6a6",
   "js/data.js": "5019365efa45e597",
-  "js/core.js": "2321def63120b5bb",
+  "js/core.js": "658e1c060f0b6d96",
   "js/xlsx.js": "d0769185ddecb37b",
   "js/mod_common.js": "69c2fc97d82d1160",
   "js/mod_line.js": "c80254288d11c84d",
@@ -45,9 +45,9 @@ window.MLNG_BUILD = {
   "js/mod_assume.js": "4100619fabecf235",
   "js/mod_spc.js": "ae3fef41dffa8ad4",
   "js/mod_ai.js": "819d6bdbf153cf9d",
-  "js/mod_widget.js": "883edc888cef1d73",
+  "js/mod_widget.js": "0a2951644c219c41",
   "js/mod_flow.js": "4ea791b81444d44b",
   "js/boot.js": "ff48c44de6b1a781",
-  "css/style.css": "2c5f6819c4d7ff6b"
+  "css/style.css": "b018ddf976f1fc76"
  }
 };
