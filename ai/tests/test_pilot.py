@@ -224,3 +224,19 @@ def test_review_history_is_tenant_local_and_bounded(installed):
     assert b.history()['reviews']==[]
     for value in (0,201,True,'50'):
         with pytest.raises(ValueError,match='integer'):a.history(value)
+
+
+def test_review_note_becomes_knowledge_draft_only(installed):
+    a,b=installed;a.submit(payload())
+    before=a.predict('pressfit',payload()['rows'],payload()['context'])
+    r=a.review('0','hold','operator','M 설비는 오후에 힘이 원래 높아요')
+    assert r['knowledge_draft'] and r['training_performed'] is False
+    from mlng_ai.knowledge import PilotKnowledge
+    k=PilotKnowledge(a)
+    item=k.store.get(r['knowledge_draft'])
+    assert item['status']=='draft' and item['source']=='widget' and item['item']['event_id']=='0'
+    assert a.predict('pressfit',payload()['rows'],payload()['context'])==before          # 초안은 판정에 영향 없음
+    assert 'knowledge_draft' not in a.review('0','hold','operator','')
+    assert PilotKnowledge(b).store.list()==[]                                            # 사이트별 분리
+    with pytest.raises(ValueError):k.store.decide(item['id'],'approve','quality-owner')   # 대조 전에는 승인 불가
+    assert k.handle('/api/knowledge/export',{})['items']==[]

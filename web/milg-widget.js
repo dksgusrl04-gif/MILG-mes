@@ -10,21 +10,21 @@
       button{font:inherit;cursor:pointer;border:1px solid #dce2ed;border-radius:9px;background:white;padding:9px 14px;color:inherit}button:disabled{opacity:.5;cursor:wait}
       .fab{box-shadow:0 4px 20px #12233c19;border-radius:28px;font-weight:700}.brand{color:#5145eb;font-weight:800}
       .panel{width:min(420px,calc(100vw - 32px));max-height:75vh;overflow:auto;background:white;border:1px solid #dce2ed;border-radius:16px;box-shadow:0 12px 50px #12233c28;margin-bottom:12px}
-      header{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #edf0f6}main{padding:18px}h3{font-size:16px;margin:0 0 12px}.muted{color:#63758a;font-size:12px;line-height:1.6}.status{padding:10px;background:#f4f6ff;border-radius:9px;margin:12px 0}dl{display:grid;grid-template-columns:100px 1fr;gap:8px;margin:12px 0}dt{color:#63758a}dd{margin:0;overflow-wrap:anywhere}ul{padding-left:20px}li{margin:8px 0;overflow-wrap:anywhere}.actions{display:flex;gap:8px;margin-top:16px}.primary{background:#5145eb;color:white;border-color:#5145eb}[hidden]{display:none!important}
-      </style><section class="panel" hidden aria-label="MILG AI 분석 패널"><header><span><b class="brand">MILG | AI</b> · 공정 분석</span><button id="close" aria-label="패널 닫기">×</button></header><main><h3 id="title">작업을 선택해 주세요</h3><p id="message" role="status" class="status">MES에서 선택한 작업의 분석 결과가 표시됩니다.</p><dl id="details"></dl><strong id="evidenceTitle" hidden>측정 근거</strong><ul id="evidence"></ul><p id="limits" class="muted"></p><div class="actions" hidden><button class="primary" id="investigate">조사 등록</button><button id="hold">보류</button></div><p class="muted">조사 등록·보류는 품질 합불 정답이나 설비 제어 명령이 아닙니다.</p></main></section><button class="fab"><span class="brand">MILG | AI</span> · 분석 패널</button>`;
+      header{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #edf0f6}main{padding:18px}h3{font-size:16px;margin:0 0 12px}.muted{color:#63758a;font-size:12px;line-height:1.6}.status{padding:10px;background:#f4f6ff;border-radius:9px;margin:12px 0}dl{display:grid;grid-template-columns:100px 1fr;gap:8px;margin:12px 0}dt{color:#63758a}dd{margin:0;overflow-wrap:anywhere}ul{padding-left:20px}li{margin:8px 0;overflow-wrap:anywhere}.actions{display:flex;gap:8px;margin-top:16px}.primary{background:#5145eb;color:white;border-color:#5145eb}textarea{display:block;width:100%;margin-top:4px;font:inherit;border:1px solid #dce2ed;border-radius:9px;padding:8px;color:#17263c;resize:vertical}[hidden]{display:none!important}
+      </style><section class="panel" hidden aria-label="MILG AI 분석 패널"><header><span><b class="brand">MILG | AI</b> · 공정 분석</span><button id="close" aria-label="패널 닫기">×</button></header><main><h3 id="title">작업을 선택해 주세요</h3><p id="message" role="status" class="status">MES에서 선택한 작업의 분석 결과가 표시됩니다.</p><dl id="details"></dl><strong id="evidenceTitle" hidden>측정 근거</strong><ul id="evidence"></ul><p id="limits" class="muted"></p><label id="noteBox" class="muted" hidden>현장 메모 (선택 · 공정 지식 후보로 검토됩니다)<textarea id="note" maxlength="2000" rows="2" placeholder="예: 3호기는 오후에 전류가 원래 높아요"></textarea></label><div class="actions" hidden><button class="primary" id="investigate">조사 등록</button><button id="hold">보류</button></div><p class="muted">조사 등록·보류는 품질 합불 정답이나 설비 제어 명령이 아닙니다.</p></main></section><button class="fab"><span class="brand">MILG | AI</span> · 분석 패널</button>`;
       this.$=q=>this.shadowRoot.querySelector(q);
       this.$('.fab').onclick=()=>{this.$('.panel').hidden=!this.$('.panel').hidden;};
       this.$('#close').onclick=()=>{this.$('.panel').hidden=true;};
       this.$('#investigate').onclick=()=>this.review('investigate');
       this.$('#hold').onclick=()=>this.review('hold');
     }
-    configure({endpoint,token,actor,featureLabels={},units={}}) {
+    configure({endpoint,token,actor,featureLabels={},units={},notes=false}) {
       const u=new URL(endpoint,location.href);
       if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.search||u.hash)throw Error('올바른 엔진 주소가 필요합니다.');
       if(typeof token!=='string'||!token.trim()||typeof actor!=='string'||!actor.trim())throw Error('인증 정보와 담당자가 필요합니다.');
       if(u.protocol==='http:'&&!['localhost','127.0.0.1','[::1]'].includes(u.hostname))throw Error('원격 엔진은 HTTPS 주소가 필요합니다.');
       this.sequence++;this.controller?.abort();this.clear();
-      this.config={endpoint:u.href.replace(/\/$/,''),token,actor,featureLabels,units};
+      this.config={endpoint:u.href.replace(/\/$/,''),token,actor,featureLabels,units,notes:notes===true};this.$('#noteBox').hidden=!this.config.notes;
       return this;
     }
     async request(path,body,signal) {
@@ -76,7 +76,7 @@
     async review(action){
       if(!this.result||!this.config)return;
       const seq=this.sequence,event=this.result.event_id,buttons=this.shadowRoot.querySelectorAll('.actions button');buttons.forEach(b=>b.disabled=true);
-      try{const r=await this.request('/api/review',{event_id:event,action,actor:this.config.actor,note:''});if(seq===this.sequence&&this.result?.event_id===event)this.$('#message').textContent=(action==='hold'?'보류':'조사 등록')+' 저장 완료';this.dispatchEvent(new CustomEvent('milg:review',{detail:r,bubbles:true,composed:true}));}
+      try{const r=await this.request('/api/review',{event_id:event,action,actor:this.config.actor,note:this.config.notes?this.$('#note').value.trim().slice(0,2000):''});if(this.config.notes)this.$('#note').value='';if(seq===this.sequence&&this.result?.event_id===event)this.$('#message').textContent=(action==='hold'?'보류':'조사 등록')+' 저장 완료'+(r.knowledge_draft?' · 메모를 공정 지식 후보로 등록 (승인 전에는 엔진에 반영되지 않음)':'');this.dispatchEvent(new CustomEvent('milg:review',{detail:r,bubbles:true,composed:true}));}
       catch(e){if(seq===this.sequence)this.$('#message').textContent='처리 기록 저장 실패: '+e.message;}
       finally{buttons.forEach(b=>b.disabled=false);}
     }

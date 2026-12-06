@@ -50,11 +50,16 @@ class LocalScaler:
         return n + [f'{x}|abs' for x in n] + [f'{x}|sq' for x in n] if self.two_sided else n
 
 
-def fit_engine(key: str, X: np.ndarray, y: np.ndarray, slots: list[str], cfg: dict | None = None) -> CumulativeModel:
+def fit_engine(key: str, X: np.ndarray, y: np.ndarray, slots: list[str], cfg: dict | None = None,
+               priors: dict | None = None) -> CumulativeModel:
+    """priors: {슬롯: (평균, 표준편차)} — 승인된 현장 공정 지식(knowledge.py). 없으면 이전과 같다."""
     c = {**FIT, **(cfg or {})}
     ok = ~np.isnan(y)
     X, y = X[ok], y[ok]
     M = CumulativeModel(slots, tau_beta=c['tau'][0], tau_delta=c['tau'][1])
+    for slot, (mean, sd) in (priors or {}).items():
+        if slot in M.slots:
+            M.set_prior(slot, mean, sd)
     M.add_process(key, (y.sum() + 0.5) / (len(y) + 1))
     for idx in np.array_split(np.arange(len(y)), c['n_batches']):
         if len(idx):

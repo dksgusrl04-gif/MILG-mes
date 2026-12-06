@@ -811,7 +811,7 @@ def inner_cv(cfg, y, groups, n_splits=4):
 
 
 # ---------------------------------------------------------------- 5. model
-def candidates(task, names):
+def candidates(task, names, priors=None):
     imp = SimpleImputer(strategy="median")
     C = {
         "binary": {
@@ -829,7 +829,7 @@ def candidates(task, names):
     }
     C["multiclass"] = {k: v for k, v in C["binary"].items()}
     if MilgEngineClassifier is not None:       # MILG 판정 엔진은 이진 판정 전용
-        C["binary"]["milg"] = MilgEngineClassifier()
+        C["binary"]["milg"] = MilgEngineClassifier(priors=priors) if priors else MilgEngineClassifier()
     elif names and "milg" in names:
         raise RuntimeError(f"model.candidates 의 milg 를 쓸 수 없습니다 (mlng_ai 를 불러오지 못함: {_MILG_ERR})")
     pool = C[task]
@@ -1012,6 +1012,11 @@ def run(path, out_root, max_seconds, data_root=None):
             df[d["name"]] = (pd.to_numeric(s, errors="coerce") / step).round().astype("Int64").astype(str)
         elif d["fn"] == "prefix":
             df[d["name"]] = s.astype(str).str[: int(d.get("n", 1))]
+    if cfg.get("knowledge"):                 # 승인된 현장 공정 지식 (없으면 이 단계는 아무것도 바꾸지 않는다)
+        from mlng_ai.knowledge import apply_scenario
+        cfg, df, kn_notes = apply_scenario(cfg, df)
+        for n in kn_notes:
+            print(f"  [공정 지식] {sid} · {n}")
     P = schema.validate_columns(cfg, df, after_derive=True)
     if P.errors:
         raise ConfigError(path, P.errors, cfg_warnings + P.warnings)
@@ -1032,7 +1037,7 @@ def run(path, out_root, max_seconds, data_root=None):
     cv = inner_cv(cfg, ytr, gtr)
 
     # 후보 모델 교차검증 (학습 구간 안에서만)
-    cands = candidates(task, cfg.get("model", {}).get("candidates"))
+    cands = candidates(task, cfg.get("model", {}).get("candidates"), cfg.get("_knowledge_priors"))
     if cfg.get("model", {}).get("search"):
         cands = search_candidates(cands, int(cfg["model"]["search"].get("n_iter", 12)))
     cv_scores, oof = {}, {}

@@ -24,8 +24,8 @@ KEY = 'scenario'
 
 
 class MilgEngineClassifier(ClassifierMixin, BaseEstimator):
-    def __init__(self, two_sided: bool = True, clip: float = 5.0):
-        self.two_sided, self.clip = two_sided, clip
+    def __init__(self, two_sided: bool = True, clip: float = 5.0, priors: dict | None = None):
+        self.two_sided, self.clip, self.priors = two_sided, clip, priors     # priors: {특성: (평균, 표준편차)} — 승인된 현장 공정 지식
 
     def _frame(self, X) -> pd.DataFrame:
         X = X if isinstance(X, pd.DataFrame) else pd.DataFrame(np.asarray(X), columns=getattr(self, 'columns_', None))
@@ -41,7 +41,8 @@ class MilgEngineClassifier(ClassifierMixin, BaseEstimator):
         self.median_ = X.median().fillna(0.0).to_dict()
         X = X.fillna(self.median_)
         self.scaler_ = LocalScaler(self.two_sided, self.clip).fit(X)
-        self.model_ = fit_engine(KEY, self.scaler_.transform(X), np.asarray(y, float), self.scaler_.names)
+        pri = {f'L:{c}': tuple(v) for c, v in (self.priors or {}).items() if c in self.scaler_.cols}
+        self.model_ = fit_engine(KEY, self.scaler_.transform(X), np.asarray(y, float), self.scaler_.names, priors=pri or None)
         self.classes_ = np.array([0, 1])
         beta = {e['slot']: abs(e['beta']) for e in self.model_.process_effects(KEY)['effects']}
         imp = {c: sum(v for s, v in beta.items() if s.split('|')[0] == f'L:{c}') for c in self.columns_}

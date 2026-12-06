@@ -207,6 +207,19 @@ class CumulativeModel:
             out.append({'slot': s, 'x': float(x[i]), 'contrib': float(c), 'lo': float(c - 1.645 * sd), 'hi': float(c + 1.645 * sd)})
         return sorted(out, key=lambda r: -r['contrib'])
 
+    def set_prior(self, slot: str, mean: float, sd: float | None = None):
+        """공통 효과 β 하나의 사전분포를 바꾼다 — 현장 공정 지식(예: «이 신호가 오르면 위험») 을 학습 전에 넣는 자리.
+        학습 전(갱신 0회)에만 쓴다. 부르지 않으면 모델은 이전과 완전히 같다."""
+        if self.version or self.history:
+            raise ValueError('set_prior must be called before the first update')
+        j = self.slots.index(slot)
+        self.m[j] = float(mean)
+        if sd is not None:
+            if not sd > 0:
+                raise ValueError('prior sd must be positive')
+            self.S[j, j] = float(sd) ** 2
+        return self
+
     # ── 저장 · 불러오기 (서버가 누적 상태를 이어 간다)
     def to_dict(self, full: bool = True):
         d = {'slots': self.slots, 'procs': self.procs, 'tau': self.tau, 'm': self.m.tolist(), 'phi': self.phi, 'seen': self.seen, 'acc': self.acc, 'gate': self.gate, 'q_alpha': self.q_alpha, 'binary': self.binary, 'version': self.version, 'history': self.history}

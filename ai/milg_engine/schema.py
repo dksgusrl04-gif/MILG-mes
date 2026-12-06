@@ -116,12 +116,21 @@ AUDIT = {"raw_rows": F(INT, min=1), "watch": F(LIST, items=STR), "report_constan
 DERIVE = {"name": F(STR, True), "from": F("str|list", True), "fn": F(STR, True, enum=["date", "hour", "round", "prefix", "concat"]),
           "step": F(NUM, gt0=True), "n": F(INT, min=1)}
 
+KNOWLEDGE = {   # 승인된 현장 공정 지식 (mlng_ai.knowledge.to_yaml 이 만든다) — 없으면 시나리오는 이전과 같다
+    "id": F(STR, True), "kind": F(STR, True, enum=["normal_condition", "risk_signal"]), "text": F(STR), "signal": F(STR),
+    "direction": F(STR, enum=["up", "down"]), "strength": F(NUM, gt0=True, max=3),
+    "when": F({"column": F(STR, True), "in": F(LIST, True)}),
+    "when_time": F({"column": F(STR, True), "hour_between": F(LIST, True, items=INT)}),
+    "approved_by": F(STR), "approved_at": F(STR),
+}
+
 TOP = {
     "scenario": F(STR, True), "process": F(STR, True), "title": F(STR, True), "question": F(STR),
     "data_root": F(STR), "unit": F(DICT, True), "filters": F(LIST, items=FILTER), "derive": F(LIST, items=DERIVE),
     "task": F(STR, True, enum=["binary", "multiclass", "regression", "anomaly"]), "label": F(DICT),
     "features": F(FEATURES), "split": F(SPLIT), "model": F(MODEL), "decision": F(DECISION), "anomaly": F(ANOMALY),
     "audit": F(AUDIT), "output": F({"carry_columns": F(LIST, items=STR)}), "notes": F(LIST, items=STR),
+    "knowledge": F(LIST, items=KNOWLEDGE),
 }
 
 

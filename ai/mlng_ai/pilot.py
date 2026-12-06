@@ -453,7 +453,13 @@ class PilotEngine:
                 raise ValueError('Unknown cycle_id in this tenant')
             cur=db.execute('INSERT INTO reviews(event,created,actor,action,note) VALUES(?,?,?,?,?)',
                            (event_id,now(),actor,action,note))
-        return {'review_id':cur.lastrowid,'event_id':event_id,'action':action,'training_performed':False}
+            request=db.execute('SELECT request FROM events WHERE id=?',(event_id,)).fetchone()[0]
+        result={'review_id':cur.lastrowid,'event_id':event_id,'action':action,'training_performed':False}
+        if note.strip():          # 메모가 있으면 공정 지식 초안으로도 남긴다 — 승인 전에는 엔진에 반영되지 않는다
+            from .knowledge import PilotKnowledge
+            draft=PilotKnowledge(self).from_review(event_id,actor,note,json.loads(request))
+            result['knowledge_draft']=draft['id'] if draft else None
+        return result
 
     def feedback(self, event_id, outcome, actor, evidence, note='', source_id=None):
         if outcome not in ('pass', 'fail', 'unknown') or not isinstance(actor, str) or not actor.strip():
@@ -532,6 +538,8 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
     learning = LearningManager(engine)
     from .onboarding import Onboarding
     onboarding = Onboarding(engine)
+    from .knowledge import PilotKnowledge
+    knowledge = PilotKnowledge(engine, onboarding)
     page = (Path(__file__).parent/'pilot_ui.html').read_bytes()
     demo_page = (Path(__file__).parent/'demo_ui.html').read_bytes()
     widget = (Path(__file__).resolve().parents[2]/'web'/'milg-widget.js').read_bytes()
@@ -607,7 +615,7 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
         def do_POST(self):
             if self.headers.get('Origin') and self.headers['Origin'] not in allowed_origins and self.headers['Origin'] not in ('http://127.0.0.1:'+str(port),'http://localhost:'+str(port)):
                 return self.respond(403,{'error':'Origin is not allowed'})
-            admin = self.path in ('/api/learning/configure','/api/learning/rollback') or (self.path.startswith('/api/onboarding/') and self.path!='/api/onboarding/ingest')
+            admin = self.path in ('/api/learning/configure','/api/learning/rollback') or (self.path.startswith('/api/onboarding/') and self.path!='/api/onboarding/ingest') or self.path.startswith('/api/knowledge/')
             expected_token = admin_token if admin else token
             if not secrets.compare_digest(self.headers.get('Authorization',''), 'Bearer '+expected_token):
                 return self.respond(401, {'error': 'Pilot token required'})
@@ -652,6 +660,8 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
                     result = onboarding.enable(**body)
                 elif self.path == '/api/onboarding/ingest':
                     result = onboarding.ingest(**body)
+                elif self.path.startswith('/api/knowledge/'):
+                    result = knowledge.handle(self.path, body)
                 elif self.path == '/api/calibrate':
                     result = engine.calibrate(body['context'])
                 else:
