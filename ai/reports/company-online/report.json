@@ -1,0 +1,973 @@
+{
+  "policy": {
+    "min_auc": 0.75,
+    "min_recall": 0.5,
+    "max_fpr": 0.1,
+    "calibration_fpr": 0.05,
+    "min_positives": 5,
+    "min_normals": 20,
+    "auc_regression_tolerance": 0.01,
+    "recall_regression_tolerance": 0.05
+  },
+  "production_modified": false,
+  "reused_public_data": true,
+  "independent_field_validation": false,
+  "datasets": [
+    {
+      "dataset": "nasa_milling",
+      "rows": 146,
+      "invalid_rows": 0,
+      "folds": [
+        {
+          "domain": "1",
+          "passed": false,
+          "groups": 8,
+          "split": {
+            "train": {
+              "groups": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ],
+              "rows": 47,
+              "positives": 32,
+              "normals": 15
+            },
+            "validation": {
+              "groups": [
+                "10",
+                "9"
+              ],
+              "rows": 19,
+              "positives": 11,
+              "normals": 8
+            },
+            "test": {
+              "groups": [
+                "11",
+                "12"
+              ],
+              "rows": 32,
+              "positives": 19,
+              "normals": 13
+            }
+          },
+          "candidates": {
+            "online": {
+              "threshold": 0.6680996112754017,
+              "validation": {
+                "rows": 19,
+                "positives": 11,
+                "negatives": 8,
+                "tp": 11,
+                "fp": 0,
+                "fn": 0,
+                "tn": 8,
+                "recall": 1.0,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 1.0,
+                "threshold": 0.6680996112754017
+              },
+              "test": {
+                "rows": 32,
+                "positives": 19,
+                "negatives": 13,
+                "tp": 11,
+                "fp": 0,
+                "fn": 8,
+                "tn": 13,
+                "recall": 0.5789473684210527,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.9473684210526315,
+                "threshold": 0.6680996112754017
+              }
+            },
+            "existing_probability": {
+              "threshold": 0.9906751419622264,
+              "validation": {
+                "rows": 19,
+                "positives": 11,
+                "negatives": 8,
+                "tp": 11,
+                "fp": 0,
+                "fn": 0,
+                "tn": 8,
+                "recall": 1.0,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 1.0,
+                "threshold": 0.9906751419622264
+              },
+              "test": {
+                "rows": 32,
+                "positives": 19,
+                "negatives": 13,
+                "tp": 12,
+                "fp": 0,
+                "fn": 7,
+                "tn": 13,
+                "recall": 0.631578947368421,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.9473684210526315,
+                "threshold": 0.9906751419622264
+              }
+            },
+            "deviation_rule": {
+              "threshold": 3.5767070369487644,
+              "validation": {
+                "rows": 19,
+                "positives": 11,
+                "negatives": 8,
+                "tp": 1,
+                "fp": 0,
+                "fn": 10,
+                "tn": 8,
+                "recall": 0.09090909090909091,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.36363636363636365,
+                "threshold": 3.5767070369487644
+              },
+              "test": {
+                "rows": 32,
+                "positives": 19,
+                "negatives": 13,
+                "tp": 2,
+                "fp": 0,
+                "fn": 17,
+                "tn": 13,
+                "recall": 0.10526315789473684,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.27530364372469635,
+                "threshold": 3.5767070369487644
+              }
+            }
+          },
+          "cross_partition_duplicate_fingerprints": 0,
+          "reasons": [
+            "validation: insufficient outcomes",
+            "test: insufficient outcomes",
+            "test: regression versus existing probability"
+          ]
+        },
+        {
+          "domain": "2",
+          "passed": false,
+          "groups": 8,
+          "split": {
+            "train": {
+              "groups": [
+                "5",
+                "6",
+                "7",
+                "8"
+              ],
+              "rows": 19,
+              "positives": 11,
+              "normals": 8
+            },
+            "validation": {
+              "groups": [
+                "13",
+                "14"
+              ],
+              "rows": 20,
+              "positives": 15,
+              "normals": 5
+            },
+            "test": {
+              "groups": [
+                "15",
+                "16"
+              ],
+              "rows": 9,
+              "positives": 8,
+              "normals": 1
+            }
+          },
+          "candidates": {
+            "online": {
+              "threshold": 0.49599523066139506,
+              "validation": {
+                "rows": 20,
+                "positives": 15,
+                "negatives": 5,
+                "tp": 14,
+                "fp": 0,
+                "fn": 1,
+                "tn": 5,
+                "recall": 0.9333333333333333,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.9866666666666667,
+                "threshold": 0.49599523066139506
+              },
+              "test": {
+                "rows": 9,
+                "positives": 8,
+                "negatives": 1,
+                "tp": 8,
+                "fp": 1,
+                "fn": 0,
+                "tn": 0,
+                "recall": 1.0,
+                "precision": 0.8888888888888888,
+                "false_positive_rate": 1.0,
+                "auc": 1.0,
+                "threshold": 0.49599523066139506
+              }
+            },
+            "existing_probability": {
+              "threshold": 0.7743114202923425,
+              "validation": {
+                "rows": 20,
+                "positives": 15,
+                "negatives": 5,
+                "tp": 14,
+                "fp": 0,
+                "fn": 1,
+                "tn": 5,
+                "recall": 0.9333333333333333,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.9866666666666667,
+                "threshold": 0.7743114202923425
+              },
+              "test": {
+                "rows": 9,
+                "positives": 8,
+                "negatives": 1,
+                "tp": 8,
+                "fp": 1,
+                "fn": 0,
+                "tn": 0,
+                "recall": 1.0,
+                "precision": 0.8888888888888888,
+                "false_positive_rate": 1.0,
+                "auc": 1.0,
+                "threshold": 0.7743114202923425
+              }
+            },
+            "deviation_rule": {
+              "threshold": 5.0,
+              "validation": {
+                "rows": 20,
+                "positives": 15,
+                "negatives": 5,
+                "tp": 0,
+                "fp": 0,
+                "fn": 15,
+                "tn": 5,
+                "recall": 0.0,
+                "precision": null,
+                "false_positive_rate": 0.0,
+                "auc": 0.6,
+                "threshold": 5.0
+              },
+              "test": {
+                "rows": 9,
+                "positives": 8,
+                "negatives": 1,
+                "tp": 0,
+                "fp": 0,
+                "fn": 8,
+                "tn": 1,
+                "recall": 0.0,
+                "precision": null,
+                "false_positive_rate": 0.0,
+                "auc": 0.5,
+                "threshold": 5.0
+              }
+            }
+          },
+          "cross_partition_duplicate_fingerprints": 0,
+          "reasons": [
+            "validation: insufficient outcomes",
+            "test: insufficient outcomes",
+            "test: absolute performance gate"
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "arc_welding",
+      "rows": 15793,
+      "invalid_rows": 0,
+      "folds": [
+        {
+          "domain": "1",
+          "passed": false,
+          "groups": 25,
+          "split": {
+            "train": {
+              "groups": [
+                "1/10",
+                "1/11",
+                "1/12",
+                "1/13",
+                "1/14",
+                "1/15",
+                "1/16",
+                "1/2",
+                "1/20",
+                "1/3",
+                "1/4",
+                "1/5",
+                "1/7",
+                "1/8",
+                "1/9"
+              ],
+              "rows": 2129,
+              "positives": 1756,
+              "normals": 373
+            },
+            "validation": {
+              "groups": [
+                "1/21",
+                "1/22",
+                "1/23",
+                "1/24",
+                "1/26"
+              ],
+              "rows": 675,
+              "positives": 284,
+              "normals": 391
+            },
+            "test": {
+              "groups": [
+                "1/27",
+                "1/28",
+                "1/30",
+                "1/31",
+                "1/32"
+              ],
+              "rows": 745,
+              "positives": 429,
+              "normals": 316
+            }
+          },
+          "candidates": {
+            "online": {
+              "threshold": 0.8698419415581375,
+              "validation": {
+                "rows": 675,
+                "positives": 284,
+                "negatives": 391,
+                "tp": 125,
+                "fp": 19,
+                "fn": 159,
+                "tn": 372,
+                "recall": 0.44014084507042256,
+                "precision": 0.8680555555555556,
+                "false_positive_rate": 0.04859335038363171,
+                "auc": 0.7939015165159756,
+                "threshold": 0.8698419415581375
+              },
+              "test": {
+                "rows": 745,
+                "positives": 429,
+                "negatives": 316,
+                "tp": 20,
+                "fp": 75,
+                "fn": 409,
+                "tn": 241,
+                "recall": 0.046620046620046623,
+                "precision": 0.21052631578947367,
+                "false_positive_rate": 0.23734177215189872,
+                "auc": 0.29367678734767344,
+                "threshold": 0.8698419415581375
+              }
+            },
+            "existing_probability": {
+              "threshold": 0.9990881180344455,
+              "validation": {
+                "rows": 675,
+                "positives": 284,
+                "negatives": 391,
+                "tp": 0,
+                "fp": 0,
+                "fn": 284,
+                "tn": 391,
+                "recall": 0.0,
+                "precision": null,
+                "false_positive_rate": 0.0,
+                "auc": 0.7748099852310796,
+                "threshold": 0.9990881180344455
+              },
+              "test": {
+                "rows": 745,
+                "positives": 429,
+                "negatives": 316,
+                "tp": 0,
+                "fp": 0,
+                "fn": 429,
+                "tn": 316,
+                "recall": 0.0,
+                "precision": null,
+                "false_positive_rate": 0.0,
+                "auc": 0.2978150541441681,
+                "threshold": 0.9990881180344455
+              }
+            },
+            "deviation_rule": {
+              "threshold": 2.9671536704570376,
+              "validation": {
+                "rows": 675,
+                "positives": 284,
+                "negatives": 391,
+                "tp": 5,
+                "fp": 19,
+                "fn": 279,
+                "tn": 372,
+                "recall": 0.017605633802816902,
+                "precision": 0.20833333333333334,
+                "false_positive_rate": 0.04859335038363171,
+                "auc": 0.33620006483916287,
+                "threshold": 2.9671536704570376
+              },
+              "test": {
+                "rows": 745,
+                "positives": 429,
+                "negatives": 316,
+                "tp": 29,
+                "fp": 19,
+                "fn": 400,
+                "tn": 297,
+                "recall": 0.0675990675990676,
+                "precision": 0.6041666666666666,
+                "false_positive_rate": 0.060126582278481014,
+                "auc": 0.657456994482311,
+                "threshold": 2.9671536704570376
+              }
+            }
+          },
+          "cross_partition_duplicate_fingerprints": 0,
+          "reasons": [
+            "validation: absolute performance gate",
+            "test: absolute performance gate"
+          ]
+        },
+        {
+          "domain": "2",
+          "passed": false,
+          "groups": 15,
+          "split": {
+            "train": {
+              "groups": [
+                "2/10",
+                "2/14",
+                "2/15",
+                "2/16",
+                "2/19",
+                "2/20",
+                "2/3",
+                "2/8",
+                "2/9"
+              ],
+              "rows": 1069,
+              "positives": 564,
+              "normals": 505
+            },
+            "validation": {
+              "groups": [
+                "2/21",
+                "2/4",
+                "2/5"
+              ],
+              "rows": 428,
+              "positives": 117,
+              "normals": 311
+            },
+            "test": {
+              "groups": [
+                "2/1",
+                "2/11",
+                "2/2"
+              ],
+              "rows": 295,
+              "positives": 117,
+              "normals": 178
+            }
+          },
+          "candidates": {
+            "online": {
+              "threshold": 0.5888474955158821,
+              "validation": {
+                "rows": 428,
+                "positives": 117,
+                "negatives": 311,
+                "tp": 107,
+                "fp": 15,
+                "fn": 10,
+                "tn": 296,
+                "recall": 0.9145299145299145,
+                "precision": 0.8770491803278688,
+                "false_positive_rate": 0.04823151125401929,
+                "auc": 0.9183499601506032,
+                "threshold": 0.5888474955158821
+              },
+              "test": {
+                "rows": 295,
+                "positives": 117,
+                "negatives": 178,
+                "tp": 8,
+                "fp": 0,
+                "fn": 109,
+                "tn": 178,
+                "recall": 0.06837606837606838,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.6111111111111112,
+                "threshold": 0.5888474955158821
+              }
+            },
+            "existing_probability": {
+              "threshold": 0.7712119138568094,
+              "validation": {
+                "rows": 428,
+                "positives": 117,
+                "negatives": 311,
+                "tp": 107,
+                "fp": 15,
+                "fn": 10,
+                "tn": 296,
+                "recall": 0.9145299145299145,
+                "precision": 0.8770491803278688,
+                "false_positive_rate": 0.04823151125401929,
+                "auc": 0.9080165993349273,
+                "threshold": 0.7712119138568094
+              },
+              "test": {
+                "rows": 295,
+                "positives": 117,
+                "negatives": 178,
+                "tp": 8,
+                "fp": 0,
+                "fn": 109,
+                "tn": 178,
+                "recall": 0.06837606837606838,
+                "precision": 1.0,
+                "false_positive_rate": 0.0,
+                "auc": 0.6145683280514741,
+                "threshold": 0.7712119138568094
+              }
+            },
+            "deviation_rule": {
+              "threshold": 3.1904006675223795,
+              "validation": {
+                "rows": 428,
+                "positives": 117,
+                "negatives": 311,
+                "tp": 0,
+                "fp": 15,
+                "fn": 117,
+                "tn": 296,
+                "recall": 0.0,
+                "precision": 0.0,
+                "false_positive_rate": 0.04823151125401929,
+                "auc": 0.7890180558990848,
+                "threshold": 3.1904006675223795
+              },
+              "test": {
+                "rows": 295,
+                "positives": 117,
+                "negatives": 178,
+                "tp": 78,
+                "fp": 22,
+                "fn": 39,
+                "tn": 156,
+                "recall": 0.6666666666666666,
+                "precision": 0.78,
+                "false_positive_rate": 0.12359550561797752,
+                "auc": 0.7751848650725055,
+                "threshold": 3.1904006675223795
+              }
+            }
+          },
+          "cross_partition_duplicate_fingerprints": 0,
+          "reasons": [
+            "test: absolute performance gate"
+          ]
+        },
+        {
+          "domain": "3",
+          "passed": false,
+          "groups": 34,
+          "split": {
+            "train": {
+              "groups": [
+                "3/1",
+                "3/10",
+                "3/11",
+                "3/12",
+                "3/13",
+                "3/16",
+                "3/17",
+                "3/2",
+                "3/21",
+                "3/23",
+                "3/27",
+                "3/28",
+                "3/3",
+                "3/30",
+                "3/32",
+                "3/34",
+                "3/35",
+                "3/6",
+                "3/8",
+                "3/9"
+              ],
+              "rows": 2641,
+              "positives": 1088,
+              "normals": 1553
+            },
+            "validation": {
+              "groups": [
+                "3/18",
+                "3/25",
+                "3/26",
+                "3/29",
+                "3/33",
+                "3/4",
+                "3/5"
+              ],
+              "rows": 902,
+              "positives": 277,
+              "normals": 625
+            },
+            "test": {
+              "groups": [
+                "3/14",
+                "3/15",
+                "3/19",
+                "3/20",
+                "3/24",
+                "3/31",
+                "3/7"
+              ],
+              "rows": 1137,
+              "positives": 509,
+              "normals": 628
+            }
+          },
+          "candidates": {
+            "online": {
+              "threshold": 0.6749004816185862,
+              "validation": {
+                "rows": 902,
+                "positives": 277,
+                "negatives": 625,
+                "tp": 40,
+                "fp": 31,
+                "fn": 237,
+                "tn": 594,
+                "recall": 0.1444043321299639,
+                "precision": 0.5633802816901409,
+                "false_positive_rate": 0.0496,
+                "auc": 0.6746570397111913,
+                "threshold": 0.6749004816185862
+              },
+              "test": {
+                "rows": 1137,
+                "positives": 509,
+                "negatives": 628,
+                "tp": 238,
+                "fp": 73,
+                "fn": 271,
+                "tn": 555,
+                "recall": 0.4675834970530452,
+                "precision": 0.7652733118971061,
+                "false_positive_rate": 0.11624203821656051,
+                "auc": 0.7454325328795065,
+                "threshold": 0.6749004816185862
+              }
+            },
+            "existing_probability": {
+              "threshold": 0.8804926761501085,
+              "validation": {
+                "rows": 902,
+                "positives": 277,
+                "negatives": 625,
+                "tp": 40,
+                "fp": 31,
+                "fn": 237,
+                "tn": 594,
+                "recall": 0.1444043321299639,
+                "precision": 0.5633802816901409,
+                "false_positive_rate": 0.0496,
+                "auc": 0.6745935018050542,
+                "threshold": 0.8804926761501085
+              },
+              "test": {
+                "rows": 1137,
+                "positives": 509,
+                "negatives": 628,
+                "tp": 234,
+                "fp": 72,
+                "fn": 275,
+                "tn": 556,
+                "recall": 0.45972495088408644,
+                "precision": 0.7647058823529411,
+                "false_positive_rate": 0.11464968152866242,
+                "auc": 0.7442155844480873,
+                "threshold": 0.8804926761501085
+              }
+            },
+            "deviation_rule": {
+              "threshold": 2.7297599282698126,
+              "validation": {
+                "rows": 902,
+                "positives": 277,
+                "negatives": 625,
+                "tp": 6,
+                "fp": 31,
+                "fn": 271,
+                "tn": 594,
+                "recall": 0.021660649819494584,
+                "precision": 0.16216216216216217,
+                "false_positive_rate": 0.0496,
+                "auc": 0.45807942238267146,
+                "threshold": 2.7297599282698126
+              },
+              "test": {
+                "rows": 1137,
+                "positives": 509,
+                "negatives": 628,
+                "tp": 31,
+                "fp": 44,
+                "fn": 478,
+                "tn": 584,
+                "recall": 0.060903732809430254,
+                "precision": 0.41333333333333333,
+                "false_positive_rate": 0.07006369426751592,
+                "auc": 0.4608887164791711,
+                "threshold": 2.7297599282698126
+              }
+            }
+          },
+          "cross_partition_duplicate_fingerprints": 0,
+          "reasons": [
+            "validation: absolute performance gate",
+            "test: absolute performance gate"
+          ]
+        },
+        {
+          "domain": "4",
+          "passed": false,
+          "groups": 53,
+          "split": {
+            "train": {
+              "groups": [
+                "4/10",
+                "4/11",
+                "4/13",
+                "4/14",
+                "4/19",
+                "4/2",
+                "4/20",
+                "4/21",
+                "4/25",
+                "4/29",
+                "4/30",
+                "4/31",
+                "4/34",
+                "4/35",
+                "4/36",
+                "4/37",
+                "4/38",
+                "4/39",
+                "4/4",
+                "4/40",
+                "4/43",
+                "4/45",
+                "4/46",
+                "4/47",
+                "4/48",
+                "4/49",
+                "4/5",
+                "4/51",
+                "4/59",
+                "4/6",
+                "4/8"
+              ],
+              "rows": 3308,
+              "positives": 2125,
+              "normals": 1183
+            },
+            "validation": {
+              "groups": [
+                "4/1",
+                "4/12",
+                "4/16",
+                "4/18",
+                "4/23",
+                "4/24",
+                "4/26",
+                "4/27",
+                "4/33",
+                "4/41",
+                "4/44"
+              ],
+              "rows": 1258,
+              "positives": 898,
+              "normals": 360
+            },
+            "test": {
+              "groups": [
+                "4/15",
+                "4/17",
+                "4/22",
+                "4/28",
+                "4/3",
+                "4/32",
+                "4/42",
+                "4/50",
+                "4/52",
+                "4/7",
+                "4/9"
+              ],
+              "rows": 1206,
+              "positives": 905,
+              "normals": 301
+            }
+          },
+          "candidates": {
+            "online": {
+              "threshold": 0.8737020358736037,
+              "validation": {
+                "rows": 1258,
+                "positives": 898,
+                "negatives": 360,
+                "tp": 31,
+                "fp": 17,
+                "fn": 867,
+                "tn": 343,
+                "recall": 0.034521158129175944,
+                "precision": 0.6458333333333334,
+                "false_positive_rate": 0.04722222222222222,
+                "auc": 0.7796090076713684,
+                "threshold": 0.8737020358736037
+              },
+              "test": {
+                "rows": 1206,
+                "positives": 905,
+                "negatives": 301,
+                "tp": 86,
+                "fp": 42,
+                "fn": 819,
+                "tn": 259,
+                "recall": 0.09502762430939227,
+                "precision": 0.671875,
+                "false_positive_rate": 0.13953488372093023,
+                "auc": 0.7098805088012334,
+                "threshold": 0.8737020358736037
+              }
+            },
+            "existing_probability": {
+              "threshold": 0.9990881180344455,
+              "validation": {
+                "rows": 1258,
+                "positives": 898,
+                "negatives": 360,
+                "tp": 0,
+                "fp": 0,
+                "fn": 898,
+                "tn": 360,
+                "recall": 0.0,
+                "precision": null,
+                "false_positive_rate": 0.0,
+                "auc": 0.7797853254145014,
+                "threshold": 0.9990881180344455
+              },
+              "test": {
+                "rows": 1206,
+                "positives": 905,
+                "negatives": 301,
+                "tp": 0,
+                "fp": 0,
+                "fn": 905,
+                "tn": 301,
+                "recall": 0.0,
+                "precision": null,
+                "false_positive_rate": 0.0,
+                "auc": 0.7112534645105633,
+                "threshold": 0.9990881180344455
+              }
+            },
+            "deviation_rule": {
+              "threshold": 3.925503786788282,
+              "validation": {
+                "rows": 1258,
+                "positives": 898,
+                "negatives": 360,
+                "tp": 34,
+                "fp": 17,
+                "fn": 864,
+                "tn": 343,
+                "recall": 0.0378619153674833,
+                "precision": 0.6666666666666666,
+                "false_positive_rate": 0.04722222222222222,
+                "auc": 0.30034335560504827,
+                "threshold": 3.925503786788282
+              },
+              "test": {
+                "rows": 1206,
+                "positives": 905,
+                "negatives": 301,
+                "tp": 99,
+                "fp": 85,
+                "fn": 806,
+                "tn": 216,
+                "recall": 0.10939226519337017,
+                "precision": 0.5380434782608695,
+                "false_positive_rate": 0.2823920265780731,
+                "auc": 0.3112828325471265,
+                "threshold": 3.925503786788282
+              }
+            }
+          },
+          "cross_partition_duplicate_fingerprints": 0,
+          "reasons": [
+            "validation: absolute performance gate",
+            "test: absolute performance gate"
+          ]
+        }
+      ]
+    }
+  ],
+  "all_domains_passed": false,
+  "passing_domains": 0,
+  "split_order": "First appearance of whole groups in source; not verified wall-clock chronology",
+  "sources": [
+    {
+      "file": "mill.mat",
+      "bytes": 72575144,
+      "sha256": "71486a857939d1416c86c7cf0c469d5e69c7c30495e01ec8a0e13aafd2a313cb"
+    },
+    {
+      "file": "welding_data_part1of4.csv",
+      "bytes": 667162184,
+      "sha256": "e3207b14ac0117a602f8ea5f084ed08c3b787fc8d782f55c04e06ccc377bbe28"
+    },
+    {
+      "file": "welding_data_part2of4.csv",
+      "bytes": 666365376,
+      "sha256": "60dfb7a036d5c76a94ac4efc566de0b28f2c53c615cf73a841b2de4193546ec9"
+    },
+    {
+      "file": "welding_data_part3of4.csv",
+      "bytes": 668227627,
+      "sha256": "c82d36d3e26f2febcf5345792c2a71063efecc437d0c4337fafc6ba346d0e5f0"
+    },
+    {
+      "file": "welding_data_part4of4.csv",
+      "bytes": 666632647,
+      "sha256": "b595f8d3b8c7d9e18a82cb22240aa2dde5b75be35e96a3a042878ee1db787f3a"
+    }
+  ]
+}

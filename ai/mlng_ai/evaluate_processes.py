@@ -15,8 +15,8 @@ from .routing import Router, digest
 from .train_causalman import JoinedZip
 
 def metrics(y, score, threshold):
-    y=np.asarray(y,dtype=int); score=np.asarray(score,dtype=float)
-    if len(y)==0 or not np.isfinite(score).all() or not set(y)<= {0,1}:
+    y=np.asarray(y,dtype=float); score=np.asarray(score,dtype=float)
+    if y.ndim!=1 or score.ndim!=1 or y.shape!=score.shape or len(y)==0 or not np.isfinite(score).all() or not np.isfinite(y).all() or not set(y)<= {0,1} or not np.isfinite(threshold):
         raise ValueError('Invalid labels or scores')
     pos=int(y.sum());neg=len(y)-pos;pred=score>threshold
     tp=int(np.sum(pred & (y==1)));fp=int(np.sum(pred & (y==0)))

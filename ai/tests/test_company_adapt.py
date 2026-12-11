@@ -1,6 +1,7 @@
 import json
 
 import numpy as np
+import pytest
 
 from mlng_ai.company_adapt import CompanyEngine, between_company_tau, strip
 from mlng_ai.model import CumulativeModel
@@ -61,3 +62,31 @@ def test_handover_roundtrip_and_continued_learning():
     Zn, yn = _company(rng, 300, 0.4)
     back.learn(Zn, yn)
     assert back.rows == 350 and back.weight() > eng.weight()
+
+
+def test_online_score_is_independent_of_batch_and_order():
+    rng = np.random.default_rng(8)
+    Z, y = _company(rng, 50, .2)
+    eng = CompanyEngine.build(_base(rng), Z, y)
+    batch = eng.predict_online(Z)
+    singles = np.concatenate([eng.predict_online(row[None, :])['risk_score'] for row in Z])
+    assert np.allclose(batch['risk_score'], singles)
+    assert np.allclose(batch['risk_score'], eng.predict_online(Z[::-1])['risk_score'][::-1])
+    assert np.ptp(singles) > .01 and not batch['calibrated_probability']
+    assert len(eng.predict_online(Z[:0])['risk_score']) == 0
+    with pytest.raises(ValueError, match='predict_online'):
+        eng.score(Z[:1])
+    back = CompanyEngine.from_dict(json.loads(json.dumps(eng.to_dict())))
+    assert np.allclose(batch['risk_score'], back.predict_online(Z)['risk_score'])
+
+
+def test_equal_rows_have_equal_rank_and_bad_update_cannot_mutate():
+    rng = np.random.default_rng(9)
+    Z, y = _company(rng, 50, .2)
+    eng = CompanyEngine.build(_base(rng), Z, y)
+    assert np.all(eng.score(np.repeat(Z[:1], 4, axis=0)) == .5)
+    before = json.dumps(eng.to_dict())
+    for bad_z, bad_y in [(Z * np.nan, y), (Z, y * np.nan), (Z, y[:-1]), (Z, -np.ones(len(y)))]:
+        with pytest.raises(ValueError):
+            eng.learn(bad_z, bad_y)
+        assert json.dumps(eng.to_dict()) == before

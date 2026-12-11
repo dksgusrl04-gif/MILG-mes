@@ -15,6 +15,8 @@ from __future__ import annotations
 import copy
 
 import numpy as np
+from scipy.special import expit
+from scipy.stats import rankdata
 
 from .model import CumulativeModel
 
@@ -47,6 +49,9 @@ class CompanyEngine:
 
     @classmethod
     def build(cls, base: CumulativeModel, Z, y, n_half: float = 50.0) -> 'CompanyEngine':
+        Z, y = cls._validate_training(Z, y, base.K)
+        if not np.isfinite(n_half) or n_half <= 0:
+            raise ValueError('n_half must be finite and positive')
         tau = between_company_tau(base)
         beta0 = base.m[:base.K].copy()
         M = strip(base)
@@ -59,6 +64,9 @@ class CompanyEngine:
 
     def learn(self, Z, y, lam: float = 1.0):
         """납품 후 고객 쪽 누적 학습 (확인된 판정만)"""
+        Z, y = self._validate_training(Z, y, self.model.K)
+        if not np.isfinite(lam) or not 0 < lam <= 1:
+            raise ValueError('lam must be in (0, 1]')
         _update(self.model, Z, y, lam)
         self.rows += len(y)
         return self
@@ -68,17 +76,50 @@ class CompanyEngine:
 
     def score(self, Z) -> np.ndarray:
         """위험 점수 (순위용, 0~1). 공통 효과 점수와 전용 엔진 점수를 각각 백분위로 바꿔 섞는다."""
-        Z = np.asarray(Z, float)
+        Z = self._validate_inputs(Z, self.model.K)
+        if len(Z) < 2:
+            raise ValueError('Batch ranking needs at least two rows; use predict_online for live inference')
         b = Z @ self.beta0
         c = np.log(self.model.predict(KEY, Z, np.ones(len(Z)))[0] + 1e-12)
-        r = lambda s: (np.argsort(np.argsort(s)) + 0.5) / len(s)
-        if len(Z) < 2:
-            return np.array([self.weight()])
+        r = lambda s: (rankdata(s, method='average') - 0.5) / len(s)
         return (1 - self.weight()) * r(b) + self.weight() * r(c)
 
     def prob(self, Z) -> np.ndarray:
         """불량 확률 (전용 엔진)"""
+        Z = self._validate_inputs(Z, self.model.K)
         return self.model.prob(KEY, self.model.predict(KEY, np.asarray(Z, float), np.ones(len(Z)))[0])
+
+    @staticmethod
+    def _validate_inputs(Z, features):
+        Z = np.asarray(Z, float)
+        if Z.ndim != 2 or Z.shape[1] != features or not np.isfinite(Z).all():
+            raise ValueError('Invalid company inputs: shape or non-finite sensor features')
+        return Z
+
+    @classmethod
+    def _validate_training(cls, Z, y, features):
+        Z = cls._validate_inputs(Z, features)
+        y = np.asarray(y, float)
+        if y.ndim != 1 or len(y) != len(Z) or not len(y) or not np.isfinite(y).all() or (y < 0).any():
+            raise ValueError('Invalid company training outcomes')
+        return Z, y
+
+    def predict_online(self, Z) -> dict:
+        """Batch-independent live scores, NOT calibrated defect probabilities.
+
+        No batch ranks and no fit at inference. Thresholds must be validated
+        specifically for this score; never reuse percentile-score thresholds.
+        """
+        Z = self._validate_inputs(Z, self.model.K)
+        if not len(Z):
+            scores = np.array([], dtype=float)
+        else:
+            common = Z @ self.beta0
+            local = np.log(self.model.predict(KEY, Z, np.ones(len(Z)))[0] + 1e-12)
+            scores = expit((1 - self.weight()) * common + self.weight() * local)
+        return {'score_type': 'company_blended_log_intensity_v1',
+                'risk_score': scores, 'calibrated_probability': False,
+                'requires_threshold_validation': True, 'adaptation_weight': self.weight()}
 
     def to_dict(self) -> dict:
         return {'format': 'milg_company_engine_v1', 'model': self.model.to_dict(), 'beta0': self.beta0.tolist(), 'rows': self.rows, 'n_half': self.n_half}

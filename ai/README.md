@@ -1,5 +1,23 @@
 # MLNG 공정 통합 AI (`mlng_ai`)
 
+## 실패 사례 기반 신뢰성 검증 (2026-12-12)
+
+연구·GitHub 사례와 현재 구현의 대조는 [연구 검토서](RESEARCH_FAILURE_REVIEW_20261212.md)에 정리했습니다.
+저장소 루트에서 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/Verify-MilgReliability.ps1`을 실행하면
+`ai/reports/reliability/`에 회귀 테스트·코드 해시·증거 보고서를 생성합니다. 운영 모델이나 고객 DB는 변경하지 않습니다.
+
+- `NormalBaseline.score(..., require_context=True)`: 센서 오류·맥락 누락·미학습 기준을 구분합니다. 정상 판정 전에 `eligible`와 `status`를 확인합니다.
+- `NormalBaseline.fit`: 완전한 유효 행만 사용하고 `fit_audit`에 제외 건수를 기록합니다. 재학습은 이전 기준을 교체합니다.
+- `CompanyEngine.predict_online`: 같은 입력의 점수가 요청 묶음에 따라 달라지지 않는 실시간 위험 점수입니다. 불량 확률이 아니며 별도 임계값 검증 후 연결합니다.
+- `CompanyEngine.score`: 배치 상대순위 평가용입니다. 단건 호출은 더 이상 상수를 반환하지 않고 예외로 안내합니다. 실시간 호출자는 `predict_online`으로 전환해야 합니다.
+
+- `alarm_budget`: 정상 기준 임계값의 오경보 보장 범위((c+1)/(n+1))를 내고, 확인된 정상 작업으로 약속이 깨졌는지 감시해 재보정을 제안합니다(승인 필요). 로컬 서버 `/api/alarm-budget`, 압입 판정 결과의 `alarm_budget`. 재현 시험: [reports/alarm-budget/report.md](reports/alarm-budget/report.md).
+
+이 검사는 소프트웨어 동작 증거이며 현장 정확도·경쟁사 대비 우월성 시험이 아닙니다.
+
+새 점수의 임계값 평가 결과는 [운영 전환 검토](ONLINE_SCORE_RELEASE_20261212.md)를 참고하세요.
+NASA 2개 소재·아크 4개 실험 조건 모두 승인 기준 미달이어서 **운영 라우트와 위젯은 기존 판정을 유지**합니다.
+
 현장 연결용 파일럿 설치·실행·기업별 학습은 [PILOT_GUIDE_KO.md](PILOT_GUIDE_KO.md)를 참고하세요. `tools/Prepare-MilgPilot.ps1`로 검증 후 활성화하고 `tools/Start-MilgPilot.ps1`로 로컬 콘솔을 실행합니다. 공개 모델 시험과 현장 품질 검증은 구분해 표시합니다.
 
 공정마다 다른 칼럼을 **이름 · 설명 · 단위 · 값 모양으로 해석**해 공통 엔진 + 공정별 기본 모델에서 출발하고, 공장마다 **그 고객 내부에서 허용된 데이터로만** 이어서 학습해 앞 공정까지 **원인 후보**를 제시하는 모델. 고객 간 결과는 공유하지 않는다.

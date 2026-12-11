@@ -240,3 +240,27 @@ def test_review_note_becomes_knowledge_draft_only(installed):
     assert PilotKnowledge(b).store.list()==[]                                            # 사이트별 분리
     with pytest.raises(ValueError):k.store.decide(item['id'],'approve','quality-owner')   # 대조 전에는 승인 불가
     assert k.handle('/api/knowledge/export',{})['items']==[]
+
+
+def test_alarm_budget_flags_broken_false_alarm_promise_without_changing_decisions(installed):
+    a,b=installed
+    for i in range(45):
+        a.submit(payload(i)); a.feedback(str(i),'pass','inspector','inspection-'+str(i))
+    ref=a.calibrate(payload()['context'])
+    bound=ref['alarm_budget']['false_alarm_bound']
+    assert 0 < bound <= 1 and ref['alarm_budget']['normals'] == len(ref['calibration_events'])
+    assert a.alarm_budget(payload()['context'])['status'] == 'COLLECTING'
+    for i in range(100,125):                                   # 같은 조건의 정상 → 예산 안
+        a.submit(payload(i)); a.feedback(str(i),'pass','inspector','i'+str(i))
+    assert a.alarm_budget(payload()['context'])['status'] in ('OK','WATCH')
+    for i in range(200,240):                                   # 조건이 바뀌어 정상인데도 알림이 계속 남
+        p=copy.deepcopy(payload(i)); p['rows'][0]['force']=[x*1.6 for x in p['rows'][0]['force']]
+        assert a.submit(p)['rows'][0]['alert'] is True
+        a.feedback(str(i),'pass','inspector','i'+str(i))
+    s=a.alarm_budget(payload()['context'])
+    assert s['status']=='EXCEEDED' and s['recalibration_proposal']['requires_approval']
+    assert s['recalibration_proposal']['threshold'] > ref['threshold']
+    p=copy.deepcopy(payload(300)); p['rows'][0]['force']=[x*1.6 for x in p['rows'][0]['force']]
+    r=a.submit(p)
+    assert r['alarm_budget']['status']=='EXCEEDED' and r['rows'][0]['alert'] is True     # 판정은 조용히 바뀌지 않음
+    assert b.alarm_budget(payload()['context'])['status']=='NO_BASELINE'

@@ -212,7 +212,14 @@ class PilotEngine:
                 output.append({'i': i, 'features': features, 'anomaly_score': score, 'alert': alert,
                                'engineering_checks':checks,
                                'quality_prediction': None, 'top': top})
+            budget = None
+            if baseline:
+                try:
+                    budget = {k: v for k, v in self.alarm_budget(context).items() if k in ('status', 'budget', 'confirmed_normals', 'false_alarms', 'observed_rate')}
+                except ValueError:
+                    budget = None
             result = {'process': process, 'mode': 'normal_reference' if baseline else 'needs_normal_reference',
+                      'alarm_budget': budget,
                       'baseline_id': found[0] if found else None, 'rows': output,
                       'baseline_status': baseline_status,
                       'input_contract': 'pressfit_force_displacement_N_mm_v1',
@@ -485,7 +492,34 @@ class PilotEngine:
             if source_id is not None:db.execute('INSERT INTO feedback_receipts VALUES(?,?,?)',(source_id,checksum,cur.lastrowid))
         return {'feedback_id': cur.lastrowid, 'event_id': event_id, 'training_performed': False}
 
+    def alarm_budget(self, context):
+        """확인된 정상 작업으로 «약속한 오경보율» 이 지켜지는지 — 초과면 재보정 제안(승인 필요). 판정은 바꾸지 않는다."""
+        from .alarm_budget import AlarmBudget
+        scope = context_key(context)
+        with self.db() as db:
+            found = db.execute('SELECT id,created,artifact FROM baselines WHERE scope=? ORDER BY created DESC LIMIT 1', (scope,)).fetchone()
+            if not found:
+                return {'status': 'NO_BASELINE', 'scope': scope}
+            artifact = json.loads(found[2])
+            rows = db.execute("""SELECT e.result FROM events e JOIN feedback f ON f.event=e.id
+                WHERE e.scope=? AND e.process='pressfit' AND e.created>=? AND f.outcome='pass'
+                AND f.id=(SELECT MAX(g.id) FROM feedback g WHERE g.event=e.id) ORDER BY e.created,e.id""", (scope, found[1])).fetchall()
+        used = set(artifact['training_events'] + artifact['calibration_events'])
+        budget = (artifact.get('alarm_budget') or {}).get('false_alarm_bound') or artifact.get('normal_calibration_alert_rate') or .05
+        guard = AlarmBudget(artifact['threshold'], min(max(budget, .01), .5))
+        for (raw,) in rows:
+            result = json.loads(raw)
+            if result.get('baseline_id') != found[0] or result.get('event_id') in used:
+                continue
+            for row in result.get('rows', []):
+                if row.get('anomaly_score') is not None:
+                    guard.observe(row['anomaly_score'], bool(row.get('alert')))
+        out = {**guard.summary(), 'baseline_id': found[0], 'threshold': artifact['threshold'], 'scope': scope}
+        out['recalibration_proposal'] = guard.proposal() if out['status'] == 'EXCEEDED' else None
+        return out
+
     def calibrate(self, context, entries=None):
+        from .alarm_budget import guarantee
         scope = context_key(context)
         if entries is None:
             with self.db() as db:
@@ -510,6 +544,8 @@ class PilotEngine:
                     'threshold': threshold, 'training_events': [e[0] for e,v in zip(entries, validation) if not v],
                     'calibration_events': [e[0] for e,v in zip(entries, validation) if v],
                     'normal_calibration_alert_rate': float(np.mean(scores>threshold)),
+                    'alarm_budget': {**guarantee(scores, threshold), 'target': .05,
+                                     'note': 'Same-condition normal false-alarm upper bound (c+1)/(n+1); monitored after deployment'},
                     'sensitivity': None, 'independent_test': False, 'context': context}
         identity = uuid.uuid4().hex
         with self.db() as db:
@@ -662,6 +698,8 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
                     result = onboarding.ingest(**body)
                 elif self.path.startswith('/api/knowledge/'):
                     result = knowledge.handle(self.path, body)
+                elif self.path == '/api/alarm-budget':
+                    result = engine.alarm_budget(body['context'])
                 elif self.path == '/api/calibrate':
                     result = engine.calibrate(body['context'])
                 else:

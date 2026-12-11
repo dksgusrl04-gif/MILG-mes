@@ -70,7 +70,7 @@
         const li=document.createElement('li');li.textContent=label+' · '+(measured==null&&contribution!=null?'기여 점수 ':'')+value+' '+(measured!=null?(this.config?.units?.[key]||''):'');this.$('#evidence').append(li);
       }
       this.$('#evidenceTitle').hidden=!this.$('#evidence').children.length;
-      this.$('#limits').textContent='표시된 측정 근거는 원인 확정이 아닙니다. '+(result.field_validated?'현장 검사 결과와 함께 확인해 주세요.':'공개 데이터 기반 참고 분석이며, 현장 검증이 필요합니다.');
+      this.$('#limits').textContent='표시된 측정 근거는 원인 확정이 아닙니다. '+(result.field_validated?'현장 검사 결과와 함께 확인해 주세요.':'공개 데이터 기반 참고 분석이며, 현장 검증이 필요합니다.')+(result.alarm_budget&&result.alarm_budget.status==='EXCEEDED'?' 확인된 정상 작업의 알림 비율이 약속한 오경보율('+Math.round(result.alarm_budget.budget*100)+'%)을 넘었습니다 — 정상 기준 재보정이 필요합니다(관리자 승인).':'');
       this.$('.actions').hidden=false;this.dispatchEvent(new CustomEvent('milg:result',{detail:{event_id:result.event_id,process:result.process},bubbles:true,composed:true}));
     }
     async review(action){

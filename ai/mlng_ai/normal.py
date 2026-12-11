@@ -41,7 +41,7 @@ class NormalBaseline:
         if not group:
             return pd.Series(['*'] * len(df), index=df.index)
         g = group if isinstance(group, list) else [group]
-        return df[g].astype(str).agg('|'.join, axis=1)
+        return pd.Series(['|'.join(str(v) for v in row) for row in df[g].itertuples(index=False, name=None)], index=df.index, dtype=object)
 
     def _z(self, X, med, sc):
         return np.clip((X - med) / sc, -self.zcap, self.zcap)
@@ -51,6 +51,25 @@ class NormalBaseline:
         return np.sqrt((Z * Z).mean(1))
 
     def fit(self, df: pd.DataFrame, cols: list[str], group=None):
+        # A refit replaces the reference population, including removed contexts.
+        self.ref = {}
+        self.cols, self.group = list(cols), group
+        if not cols or len(set(cols)) != len(cols):
+            raise ValueError('Normal reference requires distinct sensor columns')
+        if not 0 < self.q < 1 or self.min_rows < 2 or self.zcap <= 0:
+            raise ValueError('Invalid normal reference parameters')
+        values = df[cols].apply(pd.to_numeric, errors='coerce')
+        valid = np.isfinite(values.to_numpy(float)).all(axis=1)
+        if group:
+            groups = group if isinstance(group, list) else [group]
+            valid &= df[groups].notna().all(axis=1).to_numpy()
+        self.fit_audit = {'input_rows': len(df), 'valid_rows': int(valid.sum()),
+                          'excluded_rows': int((~valid).sum())}
+        df = df.copy()
+        df[cols] = values
+        df = df.loc[valid]
+        if len(df) < self.min_rows:
+            raise ValueError('Insufficient complete rows for normal reference')
         if self.trim > 0:
             d = df
             for _ in range(max(1, self.rounds)):
@@ -83,27 +102,49 @@ class NormalBaseline:
             self.ref[k] = (med, sc, float(np.quantile(s, self.q)), int(m.sum()))
         return self
 
-    def score(self, df: pd.DataFrame) -> pd.DataFrame:
-        X = df[self.cols].to_numpy(float)
-        keys = self._key(df, self.group).to_numpy()
+    def score(self, df: pd.DataFrame, *, require_context: bool = False) -> pd.DataFrame:
+        """Return explicit decision eligibility; fallback scores are reference-only.
+
+        Legacy callers retain global fallback scores. Use require_context=True to
+        abstain from scoring unseen contexts. Missing inputs never mean normal.
+        """
+        X = df.reindex(columns=self.cols).apply(pd.to_numeric, errors='coerce').to_numpy(float)
+        valid = np.isfinite(X).all(axis=1)
+        groups = self.group if isinstance(self.group, list) else ([self.group] if self.group else [])
+        context_valid = df.reindex(columns=groups).notna().all(axis=1).to_numpy()
+        keys = self._key(df.reindex(columns=list(dict.fromkeys([*df.columns, *groups]))), self.group).to_numpy()
         out = np.full(len(df), np.nan)
         thr = np.full(len(df), np.nan)
         top = np.array([''] * len(df), dtype=object)
         own = np.zeros(len(df), bool)
+        scope = np.full(len(df), 'none', dtype=object)
         for k in set(keys):
-            m = keys == k
+            m = (keys == k) & valid & context_valid
+            if not m.any():
+                continue
             ref = self.ref.get(k)
             own[m] = ref is not None
-            ref = ref or self.ref.get('*')
+            if ref is None and not require_context:
+                ref = self.ref.get('*')
             if ref is None:
                 continue
+            scope[m] = 'context' if own[m].all() and self.group else 'global'
             med, sc, th, _ = ref
             Z = self._z(X[m], med, sc)
             out[m] = self._score_z(Z)
             thr[m] = th
             top[m] = np.array(self.cols, dtype=object)[np.nanargmax(np.abs(np.nan_to_num(Z)), 1)]
-        return pd.DataFrame({'score': out, 'threshold': thr, 'alert': out > thr, 'top': top, 'own_baseline': own}, index=df.index)
+        status = np.where(np.isfinite(out), np.where(out > thr, 'ALERT', 'NORMAL'), 'NO_BASELINE').astype(object)
+        status[np.isfinite(out) & ~own] = 'REFERENCE_ONLY'
+        status[~context_valid] = 'CONTEXT_MISSING'
+        status[~valid] = 'INVALID_INPUT'
+        top[~valid] = 'sensor_missing'
+        return pd.DataFrame({'score': out, 'threshold': thr, 'alert': out > thr, 'top': top,
+                             'own_baseline': own, 'status': status, 'baseline_scope': scope,
+                             'eligible': np.isin(status, ['NORMAL', 'ALERT']),
+                             'missing_features': [','.join(np.asarray(self.cols)[~row]) for row in np.isfinite(X)]}, index=df.index)
 
     def to_dict(self) -> dict:
         return {'q': self.q, 'trim': self.trim, 'cols': self.cols, 'group': self.group,
+                'fit_audit': getattr(self, 'fit_audit', {}),
                 'ref': {k: {'median': list(map(float, v[0])), 'scale': list(map(float, v[1])), 'threshold': v[2], 'rows': v[3]} for k, v in self.ref.items()}}

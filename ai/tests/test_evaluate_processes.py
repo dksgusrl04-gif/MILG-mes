@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from mlng_ai.evaluate_processes import metrics, render
 
 def test_confusion_and_ties():
@@ -13,3 +14,10 @@ def test_report_distinguishes_synthetic_replay():
     text=render({'pressfit':{'model':r}})
     assert 'CausalMan' in text and 'TP 1' in text
     assert '기존 시험 구간' in text
+
+
+@pytest.mark.parametrize('y,s,t', [([0,.9],[.2,.8],.5), ([0,1],[.2],.5),
+    ([[0,1]],[[.2,.8]],.5), ([0,1],[.2,.8],np.nan), ([0,np.nan],[.2,.8],.5)])
+def test_invalid_metric_input_is_not_silently_scored(y,s,t):
+    with pytest.raises(ValueError):
+        metrics(y,s,t)
