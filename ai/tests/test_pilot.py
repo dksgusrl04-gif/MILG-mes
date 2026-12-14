@@ -264,3 +264,27 @@ def test_alarm_budget_flags_broken_false_alarm_promise_without_changing_decision
     r=a.submit(p)
     assert r['alarm_budget']['status']=='EXCEEDED' and r['rows'][0]['alert'] is True     # 판정은 조용히 바뀌지 않음
     assert b.alarm_budget(payload()['context'])['status']=='NO_BASELINE'
+
+
+def test_weekly_report_counts_field_use_separately_from_demo(installed):
+    from datetime import datetime, timedelta, timezone
+    a,b=installed
+    for i in range(45):
+        a.submit(payload(i)); a.feedback(str(i),'pass','inspector','ref'+str(i))
+    a.calibrate(payload()['context'])
+    for i in range(100,110):
+        a.submit(payload(i))
+    odd=copy.deepcopy(payload(200)); odd['rows'][0]['force']=[x*1.6 for x in odd['rows'][0]['force']]
+    a.submit(odd); a.review('200','investigate','quality','공구 확인'); a.feedback('200','fail','inspector','ins-200')
+    demo=copy.deepcopy(payload(300)); demo['demo']=True; a.submit(demo)
+    a.feedback('100','pass','inspector','ins-100')
+    r=a.weekly_report()
+    assert r['field_events']==56 and r['demo_events']==1
+    assert r['alerts']==1 and r['alerts_confirmed_defect']==1 and r['defects_without_alert']==0
+    assert r['reviews']=={'total':1,'investigate':1,'hold':0,'with_note':1} and r['minutes_to_review_median']>=0
+    assert r['inspection']['fail']==1 and r['training_performed'] is False
+    assert len(r['alarm_budget'])==1
+    future=(datetime.now(timezone.utc)+timedelta(days=30)).isoformat()
+    assert a.weekly_report(since=future, until=(datetime.now(timezone.utc)+timedelta(days=31)).isoformat())['field_events']==0
+    with pytest.raises(ValueError):a.weekly_report(since='2026-01-01T00:00:00')
+    assert b.weekly_report()['field_events']==0

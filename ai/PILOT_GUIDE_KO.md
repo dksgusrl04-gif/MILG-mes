@@ -95,3 +95,24 @@ LOT를 기록 순서로 60/20/20 분리하고 전처리는 학습 구간에서�
 Stiehl 등 시험 검출률이 10% 미만이면 실험 알림을 보류하고 `alert=null`을 반환합니다. 점수는 연구용으로 남습니다. 10%는 품질 합격 기준이 아니라 낮은 검출률로 정상 판정을 반복하는 것을 막는 최소 표시 규칙입니다. 파일럿 모델은 설비 제어나 자동 품질 합격 권한을 갖지 않습니다.
 
 `REPORT_KO.md`는 각 릴리스의 시험 수치를 설명합니다. 서로 다른 공개 데이터의 수치를 현장 성능이나 하나의 전체 정확도로 합치지 마세요. 신규 Figshare·MATWI 어댑터와 실제 압입 불량 분류 모델은 이 패키지에서 완료했다고 주장하지 않습니다.
+
+## PoC 주간 지표 (`weekly-report`)
+
+PoC 기간 동안 매주 «현장에서 실제로 쓰였는가» 를 같은 기준으로 기록한다. 모델과 판정은 바꾸지 않는다.
+
+```powershell
+python -X utf8 -m mlng_ai.pilot weekly-report --state .\state --out .\reports\weekly\2027-02-W1.json
+```
+
+기간을 정하려면 `--input` 에 `{"since": "2027-02-01T00:00:00+09:00", "until": "2027-02-08T00:00:00+09:00"}` 를 넣는다 (기본: 최근 7일). 로컬 서버에서는 `POST /api/weekly-report`.
+
+| 항목 | 뜻 |
+|---|---|
+| field_events · demo_events | 현장 판정 건수 · 시연 요청 건수 (따로 센다) |
+| alerts | 알림이 난 현장 작업 수 |
+| reviews | 담당자 조사 등록 · 보류 건수, 메모를 남긴 건수 |
+| minutes_to_review_median | 판정부터 조사 등록 · 보류까지 걸린 시간(분, 중앙값) |
+| inspection | 독립 검사 결과가 붙은 작업 (정상 / 불량) |
+| alerts_confirmed_defect · alerts_confirmed_normal | 알림 중 검사로 불량 · 정상이 확인된 건수 |
+| defects_without_alert | 알림 없이 검사에서 불량으로 확인된 건수 (놓친 불량) |
+| alarm_budget | 압입 공정 조건별 오경보 예산 상태 |

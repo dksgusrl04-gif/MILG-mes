@@ -153,6 +153,63 @@ class PilotEngine:
         keys=('review_id','created','event_id','lot_id','process','actor','action','note')
         return {'reviews':[dict(zip(keys,row)) for row in rows], 'training_performed':False}
 
+    def weekly_report(self, since=None, until=None):
+        """PoC 주간 지표 — «현장에서 실제로 쓰였는가» 를 숫자로. 모델 · 판정은 바꾸지 않는다.
+
+        판정 건수 · 알림 건수 · 담당자 확인(조사 등록 · 보류) · 검사 결과(정상/불량) · 감지→조사 등록까지 걸린 시간 ·
+        알림이 맞았는지(알림 중 불량 확인) · 놓친 불량(알림 없이 불량 확인) · 공정 조건별 오경보 예산 상태.
+        시연(demo) 요청은 따로 센다."""
+        from datetime import timedelta
+        end = datetime.fromisoformat(until) if until else datetime.now(timezone.utc)
+        start = datetime.fromisoformat(since) if since else end - timedelta(days=7)
+        if end.tzinfo is None or start.tzinfo is None:
+            raise ValueError('since/until must include a timezone')
+        if not start < end:
+            raise ValueError('since must be earlier than until')
+        a, b = start.isoformat(), end.isoformat()
+        with self.db() as db:
+            events = db.execute('SELECT id,created,process,scope,request,result FROM events WHERE created>=? AND created<? ORDER BY created',
+                                (a, b)).fetchall()
+            reviews = db.execute('SELECT r.event,r.created,r.action,r.note,e.created,e.request FROM reviews r JOIN events e ON e.id=r.event '
+                                 'WHERE r.created>=? AND r.created<?', (a, b)).fetchall()
+            latest = dict(db.execute('SELECT event,outcome FROM feedback WHERE id IN (SELECT MAX(id) FROM feedback GROUP BY event)').fetchall())
+        by_process, scopes, alert_ids, real_ids, demo = {}, set(), set(), set(), 0
+        for event_id, created, process, scope, request, result in events:
+            if json.loads(request).get('demo', False):
+                demo += 1
+                continue
+            real_ids.add(event_id)
+            p = by_process.setdefault(process, {'events': 0, 'alerts': 0})
+            p['events'] += 1
+            if any(r.get('alert') is True for r in json.loads(result).get('rows', [])):
+                p['alerts'] += 1
+                alert_ids.add(event_id)
+            if process == 'pressfit':
+                scopes.add(scope)
+        outcomes = {k: latest[k] for k in real_ids if latest.get(k)}
+        defects = {k for k, v in outcomes.items() if v == 'fail'}
+        field_reviews = [r for r in reviews if not json.loads(r[5]).get('demo', False)]
+        delays = [(datetime.fromisoformat(r[1]) - datetime.fromisoformat(r[4])).total_seconds() / 60 for r in field_reviews]
+        budgets = {}
+        for scope in sorted(scopes):
+            try:
+                st = self.alarm_budget(dict(zip(('machine_id', 'part_number', 'program'), json.loads(scope))))
+            except ValueError:
+                continue
+            budgets[scope] = {k: st.get(k) for k in ('status', 'budget', 'confirmed_normals', 'false_alarms', 'observed_rate')}
+        return {
+            'period': {'since': a, 'until': b}, 'field_events': len(real_ids), 'demo_events': demo,
+            'by_process': by_process, 'alerts': len(alert_ids),
+            'reviews': {'total': len(field_reviews), 'investigate': sum(r[2] == 'investigate' for r in field_reviews),
+                        'hold': sum(r[2] == 'hold' for r in field_reviews), 'with_note': sum(bool(r[3].strip()) for r in field_reviews)},
+            'minutes_to_review_median': round(float(np.median(delays)), 1) if delays else None,
+            'inspection': {'confirmed': len(outcomes), 'pass': sum(v == 'pass' for v in outcomes.values()), 'fail': len(defects)},
+            'alerts_confirmed_defect': len(alert_ids & defects),
+            'alerts_confirmed_normal': sum(outcomes.get(k) == 'pass' for k in alert_ids),
+            'defects_without_alert': len(defects - alert_ids),
+            'alarm_budget': budgets, 'training_performed': False,
+            'note': 'Field counts exclude demo requests. Inspection outcome = latest independent record per event.'}
+
     def predict(self, process, rows, context=None):
         if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
             raise ValueError('rows must contain 1..100 records')
@@ -698,6 +755,8 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
                     result = onboarding.ingest(**body)
                 elif self.path.startswith('/api/knowledge/'):
                     result = knowledge.handle(self.path, body)
+                elif self.path == '/api/weekly-report':
+                    result = engine.weekly_report(body.get('since'), body.get('until'))
                 elif self.path == '/api/alarm-budget':
                     result = engine.alarm_budget(body['context'])
                 elif self.path == '/api/calibrate':
@@ -733,7 +792,7 @@ def serve(state, port, allowed_origins=(), auto_learn=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['status','predict','submit','feedback','calibrate','train-field','serve','rollback'])
+    parser.add_argument('command', choices=['status','predict','submit','feedback','calibrate','train-field','serve','rollback','weekly-report'])
     parser.add_argument('--state', required=True)
     parser.add_argument('--input')
     parser.add_argument('--out')
@@ -755,6 +814,7 @@ def main():
         engine = PilotEngine(args.state)
         payload = json.loads(Path(args.input).read_text(encoding='utf-8-sig')) if args.input else {}
         if args.command == 'status': result = engine.status()
+        elif args.command == 'weekly-report': result = engine.weekly_report(payload.get('since'), payload.get('until'))
         elif args.command == 'predict': result = engine.predict(payload.get('process','auto'), payload['rows'], payload.get('context'))
         elif args.command == 'submit': result = engine.submit(payload)
         elif args.command == 'feedback': result = engine.feedback(**payload)
