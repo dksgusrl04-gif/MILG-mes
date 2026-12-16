@@ -1,0 +1,364 @@
+{
+ "schema_version": 1,
+ "version": "0.1.0",
+ "status": "initial",
+ "claims": {
+  "life_is_conversion": true,
+  "causal_effects": false,
+  "automatic_machine_control": false,
+  "weights_are_initial": true
+ },
+ "techniques": [
+  "판정 구간만 센다(가동·품질 게이트)",
+  "부품 모델·레시피가 바뀌면 구간을 나눈다",
+  "가중치 = 인자별 목표 기여 비율, 단위 상수는 기준 구간에서 역산(얼림)",
+  "미수집 인자는 0으로 세지 않고 «미수집»으로 표시, 가중치는 나머지에 재배분",
+  "기준 소모품·기준 수명으로 마모율(%) 환산 — 예측이 아니라 환산값",
+  "사용강도 = 평균 소모품 대비 배수",
+  "70/90/100 단계 + 70%에서 발주 권고",
+  "교체·정비 이력 이후만 누적",
+  "같은 조건 묶음의 추세(가중치 없는 관측 사실)",
+  "경보는 결정적 규칙 + 근거 문장, 끄기는 «소모품+규칙» 단위·단계 상승 시 재표시·기한 7일",
+  "정답(교체 이력) 없이 모델 비교: 내부 일관성 · 순위 안정성 · 물리 정합"
+ ],
+ "alarm_budget": 0.05,
+ "intensity_warn": 2.0,
+ "order_at": 70,
+ "mute": {
+  "unit": "consumable+rule",
+  "default_days": 7,
+  "reraise_on_escalation": true
+ },
+ "signals": {
+  "time": {
+   "aliases": [
+    "Update_time",
+    "TimeStamp",
+    "timestamp",
+    "time",
+    "datetime",
+    "TAG_MIN",
+    "시각",
+    "일시",
+    "Date"
+   ],
+   "role": "time",
+   "meaning": "기록 시각"
+  },
+  "state": {
+   "aliases": [
+    "RunState",
+    "state",
+    "status",
+    "가동상태",
+    "설비상태"
+   ],
+   "role": "gate",
+   "meaning": "가동 상태"
+  },
+  "alarm": {
+   "aliases": [
+    "Alarm",
+    "AlarmStatus",
+    "alarm",
+    "alarm_code",
+    "알람"
+   ],
+   "role": "event",
+   "meaning": "설비 알람"
+  },
+  "consumable": {
+   "aliases": [
+    "MOLD_CD",
+    "mold_id",
+    "mould_id",
+    "금형번호",
+    "금형",
+    "EQUIP_CD"
+   ],
+   "role": "key",
+   "required": true,
+   "meaning": "금형 번호(없으면 설비 단위로 센다)"
+  },
+  "consumable_name": {
+   "aliases": [
+    "PART_NAME",
+    "part_name",
+    "품명"
+   ],
+   "role": "label",
+   "meaning": "품명"
+  },
+  "program": {
+   "aliases": [
+    "PART_NAME",
+    "cavity",
+    "캐비티",
+    "recipe"
+   ],
+   "role": "context",
+   "meaning": "품명·캐비티"
+  },
+  "segment": {
+   "aliases": [
+    "material",
+    "resin",
+    "재료",
+    "수지"
+   ],
+   "role": "segment",
+   "meaning": "재료(바뀌면 구간 분리)"
+  },
+  "load": {
+   "aliases": [
+    "Max_Injection_Pressure",
+    "injection_pressure",
+    "peak_pressure",
+    "사출압",
+    "최대사출압"
+   ],
+   "role": "measure",
+   "required": true,
+   "unit": "bar",
+   "meaning": "최대 사출압 — 금형·스크류 부하"
+  },
+  "mold_temp": {
+   "aliases": [
+    "re:^Mold_Temperature_\\d+$",
+    "mold_temp",
+    "금형온도"
+   ],
+   "combine": "max",
+   "role": "measure",
+   "unit": "°C",
+   "meaning": "금형 온도 — 열 피로"
+  },
+  "cushion": {
+   "aliases": [
+    "Cushion_Position",
+    "cushion",
+    "쿠션",
+    "쿠션량"
+   ],
+   "role": "measure",
+   "unit": "mm",
+   "meaning": "쿠션량 — 체크링 마모 시 줄어든다"
+  },
+  "plasticizing_time": {
+   "aliases": [
+    "Plasticizing_Time",
+    "plasticizing_time",
+    "metering_time",
+    "계량시간"
+   ],
+   "role": "measure",
+   "unit": "s",
+   "meaning": "계량 시간 — 스크류 마모 시 늘어난다"
+  },
+  "cycle_time": {
+   "aliases": [
+    "Cycle_Time",
+    "cycle_time",
+    "사이클타임"
+   ],
+   "role": "condition",
+   "unit": "s",
+   "meaning": "사이클 시간"
+  }
+ },
+ "id": "std-injection",
+ "process": "사출",
+ "process_ko": "사출 성형",
+ "question": "어느 금형이 정기 점검(PM) 시점에 가까운가 · 스크류·체크링 마모 징후가 있는가",
+ "unit": {
+  "name": "샷(1 사이클)",
+  "basis": "cycle",
+  "parallel": true,
+  "skip_after_gap": {
+   "gap_minutes": 30,
+   "cycles": 10
+  }
+ },
+ "consumable": {
+  "name": "금형",
+  "examples": [
+   "금형(캐비티)",
+   "스크류·체크링(설비 단위 추세)",
+   "노즐·히터밴드"
+  ]
+ },
+ "gate": [
+  {
+   "signal": "state",
+   "contains_any": [
+    "자동",
+    "auto",
+    "AUTO"
+   ],
+   "optional": true
+  }
+ ],
+ "factors": [
+  {
+   "id": "base",
+   "label": "타수",
+   "kind": "base",
+   "signal": "load",
+   "floor": 0.5,
+   "scope": "global",
+   "weight": 60,
+   "why": "샷 1회 = 1타, 사출압이 높으면 더 무겁게 센다"
+  },
+  {
+   "id": "overload",
+   "label": "과압",
+   "kind": "excess",
+   "signal": "load",
+   "threshold": {
+    "quantile": 0.95
+   },
+   "scope": "consumable",
+   "weight": 20,
+   "why": "그 금형의 평소 95백분위를 넘는 사출압"
+  },
+  {
+   "id": "heat",
+   "label": "과열",
+   "kind": "excess",
+   "signal": "mold_temp",
+   "threshold": {
+    "quantile": 0.99
+   },
+   "scope": "consumable",
+   "weight": 10,
+   "why": "금형 온도 99백분위 초과 — 열 피로·크랙"
+  },
+  {
+   "id": "change",
+   "label": "조건 급변",
+   "kind": "change",
+   "signals": [
+    "cycle_time"
+   ],
+   "threshold": {
+    "quantile": 0.99
+   },
+   "weight": 5,
+   "why": "사이클 급변(정지·재가동) 시 열 충격"
+  },
+  {
+   "id": "alarm",
+   "label": "알람",
+   "kind": "event",
+   "signal": "alarm",
+   "weight": 5,
+   "uncalibrated_multiplier": 10,
+   "why": "알람 상태 샷"
+  }
+ ],
+ "modes": {
+  "default": "wear",
+  "breakage": {
+   "manual_ids": true,
+   "factors": [
+    "overload",
+    "heat"
+   ],
+   "instant": "overload",
+   "why": "소경 코어 핀·슬라이드가 있는 금형은 현장에서 파손형으로 지정"
+  }
+ },
+ "trends": [
+  {
+   "signal": "cushion",
+   "bad": "down",
+   "condition": {
+    "program": null
+   },
+   "min_per_period": 30,
+   "min_periods": 4,
+   "flag_pct_per_week": 1.0,
+   "meaning": "같은 금형·품명인데 쿠션량이 준다 → 체크링 마모 원인 후보"
+  },
+  {
+   "signal": "plasticizing_time",
+   "bad": "up",
+   "condition": {
+    "program": null
+   },
+   "min_per_period": 30,
+   "min_periods": 4,
+   "flag_pct_per_week": 1.0,
+   "meaning": "계량 시간이 늘어난다 → 스크류 마모 원인 후보"
+  },
+  {
+   "signal": "load",
+   "bad": "up",
+   "condition": {
+    "program": null
+   },
+   "min_per_period": 30,
+   "min_periods": 4,
+   "flag_pct_per_week": 1.0,
+   "meaning": "사출압이 오른다 → 벤트 막힘·금형 마모 원인 후보"
+  }
+ ],
+ "life": {
+  "unit": "cycles",
+  "default": 50000,
+  "options": [
+   20000,
+   50000,
+   100000,
+   300000
+  ],
+  "anchor": "mean",
+  "meaning": "100% = 정기 점검(PM) 주기 도달"
+ },
+ "levels": [
+  {
+   "at": 70,
+   "name": "주의"
+  },
+  {
+   "at": 90,
+   "name": "점검 준비"
+  },
+  {
+   "at": 100,
+   "name": "점검(PM)"
+  }
+ ],
+ "reset": {
+  "on": [
+   "replacement",
+   "maintenance"
+  ],
+  "how": "금형 정비(PM)·교체 이후만 누적"
+ },
+ "physical_check": null,
+ "scenarios": [
+  "INJ-01",
+  "INJ-02",
+  "INJ-03"
+ ],
+ "data_requirements": {
+  "minimum": [
+   "시각",
+   "금형 번호(또는 설비)",
+   "최대 사출압"
+  ],
+  "better": [
+   "쿠션량",
+   "계량 시간",
+   "금형 온도",
+   "사이클 시간",
+   "재료",
+   "금형 정비 이력"
+  ]
+ },
+ "not_claimed": [
+  "금형 크랙 시점 예측",
+  "샷 양불 판정(→ INJ 시나리오가 담당)"
+ ]
+}

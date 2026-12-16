@@ -1,0 +1,271 @@
+{
+ "press": {
+  "rows": {
+   "reference": 14000,
+   "normal_holdout": 6000,
+   "outlier": 600
+  },
+  "effective_weights": {
+   "base": 61.11,
+   "overload": 22.22,
+   "shock": 16.67
+  },
+  "uncollected": [
+   "change",
+   "alarm"
+  ],
+  "uncalibrated": [],
+  "damage_per_hour": {
+   "reference": 2.022812846847826,
+   "normal_holdout": 1.5529063942396688,
+   "outlier": 243.98853646415876,
+   "outlier_vs_holdout": 157.11734935808542
+  },
+  "factor_share_outlier": {
+   "base": 0.6,
+   "overload": 3.9,
+   "shock": 95.5,
+   "change": 0.0,
+   "alarm": 0.0
+  },
+  "factor_share_holdout": {
+   "base": 67.8,
+   "overload": 17.2,
+   "shock": 15.0,
+   "change": 0.0,
+   "alarm": 0.0
+  },
+  "instant": {
+   "window_rows": 20,
+   "standard_ratio": 0.5,
+   "budget": 0.05,
+   "reference_windows": 700,
+   "ratio_used": 0.5,
+   "holdout_false_alarm": 0.0,
+   "holdout_windows": 300,
+   "outlier_detection": 0.6666666666666666,
+   "outlier_windows": 30,
+   "standard_ratio_holdout_false_alarm": 0.0
+  },
+  "quality": {
+   "time": "ok",
+   "state": "missing",
+   "alarm": "missing",
+   "consumable": "ok",
+   "consumable_name": "missing",
+   "program": "missing",
+   "segment": "missing",
+   "load": "ok",
+   "vibration": "ok",
+   "spm": "missing"
+  }
+ },
+ "heat": {
+  "rows": 2762729,
+  "span": [
+   "2022-01-03 11:22:07",
+   "2022-01-26 06:19:16"
+  ],
+  "reference_until": "2022-01-07 09:19:46",
+  "effective_weights": {
+   "base": 63.16,
+   "overload": 15.79,
+   "overheat": 15.79,
+   "cycling": 5.26
+  },
+  "uncollected": [
+   "alarm"
+  ],
+  "zones": [
+   {
+    "zone": "건조2",
+    "hours": 99.0608,
+    "wear": 3.067,
+    "intensity": 1.337,
+    "share": 16.718,
+    "factor_share": {
+     "base": 46.95,
+     "overload": 26.3,
+     "overheat": 25.69,
+     "cycling": 1.05,
+     "alarm": 0.0
+    }
+   },
+   {
+    "zone": "건조1",
+    "hours": 99.0614,
+    "wear": 2.922,
+    "intensity": 1.275,
+    "share": 15.932,
+    "factor_share": {
+     "base": 48.9,
+     "overload": 14.2,
+     "overheat": 29.95,
+     "cycling": 6.94,
+     "alarm": 0.0
+    }
+   },
+   {
+    "zone": "소입1",
+    "hours": 98.9922,
+    "wear": 2.427,
+    "intensity": 1.059,
+    "share": 13.233,
+    "factor_share": {
+     "base": 56.92,
+     "overload": 0.0,
+     "overheat": 23.85,
+     "cycling": 19.23,
+     "alarm": 0.0
+    }
+   },
+   {
+    "zone": "소입4",
+    "hours": 99.0622,
+    "wear": 2.247,
+    "intensity": 0.98,
+    "share": 12.251,
+    "factor_share": {
+     "base": 63.98,
+     "overload": 24.85,
+     "overheat": 2.95,
+     "cycling": 8.21,
+     "alarm": 0.0
+    }
+   },
+   {
+    "zone": "솔트1",
+    "hours": 99.0606,
+    "wear": 2.061,
+    "intensity": 0.899,
+    "share": 11.236,
+    "factor_share": {
+     "base": 67.89,
+     "overload": 28.63,
+     "overheat": 3.23,
+     "cycling": 0.25,
+     "alarm": 0.0
+    }
+   },
+   {
+    "zone": "소입3",
+    "hours": 99.0631,
+    "wear": 2.007,
+    "intensity": 0.875,
+    "share": 10.943,
+    "factor_share": {
+     "base": 70.99,
+     "overload": 15.41,
+     "overheat": 2.53,
+     "cycling": 11.07,
+     "alarm": 0.0
+    }
+   },
+   {
+    "zone": "소입2",
+    "hours": 99.0636,
+    "wear": 1.899,
+    "intensity": 0.828,
+    "share": 10.353,
+    "factor_share": {
+     "base": 75.33,
+     "overload": 4.8,
+     "overheat": 8.14,
+     "cycling": 11.73,
+     "alarm": 0.0
+    }
+   },
+   {
+    "zone": "솔트2",
+    "hours": 99.0594,
+    "wear": 1.712,
+    "intensity": 0.747,
+    "share": 9.335,
+    "factor_share": {
+     "base": 80.01,
+     "overload": 17.71,
+     "overheat": 1.87,
+     "cycling": 0.41,
+     "alarm": 0.0
+    }
+   }
+  ],
+  "life": 180.0,
+  "anchor": "평균 히터 존 (8개 기준)",
+  "trend": {
+   "status": "ok",
+   "unit": "%/주",
+   "zones": [
+    {
+     "zone": "건조2",
+     "pct": 1.563,
+     "rows": 345342,
+     "groups": 3,
+     "flag": true
+    },
+    {
+     "zone": "소입3",
+     "pct": 0.888,
+     "rows": 344911,
+     "groups": 1,
+     "flag": false
+    },
+    {
+     "zone": "소입1",
+     "pct": 0.747,
+     "rows": 344898,
+     "groups": 12,
+     "flag": false
+    },
+    {
+     "zone": "건조1",
+     "pct": 0.313,
+     "rows": 345371,
+     "groups": 3,
+     "flag": false
+    },
+    {
+     "zone": "소입4",
+     "pct": 0.08,
+     "rows": 345360,
+     "groups": 3,
+     "flag": false
+    },
+    {
+     "zone": "솔트1",
+     "pct": -0.841,
+     "rows": 345368,
+     "groups": 3,
+     "flag": false
+    },
+    {
+     "zone": "소입2",
+     "pct": -2.336,
+     "rows": 345361,
+     "groups": 3,
+     "flag": false
+    },
+    {
+     "zone": "솔트2",
+     "pct": -2.645,
+     "rows": 345365,
+     "groups": 3,
+     "flag": false
+    }
+   ]
+  },
+  "consistency": {
+   "cv_median": 0.5822,
+   "cv_n": 8,
+   "rank_stability": 0.9464,
+   "periods": 17
+  },
+  "alerts": {
+   "wear": 0,
+   "order": 0,
+   "intensity": 0,
+   "trend": 1,
+   "quality": 1
+  }
+ }
+}

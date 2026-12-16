@@ -1,0 +1,416 @@
+{
+ "schema_version": 1,
+ "version": "0.1.0",
+ "status": "initial",
+ "claims": {
+  "life_is_conversion": true,
+  "causal_effects": false,
+  "automatic_machine_control": false,
+  "weights_are_initial": true
+ },
+ "techniques": [
+  "판정 구간만 센다(가동·품질 게이트)",
+  "부품 모델·레시피가 바뀌면 구간을 나눈다",
+  "가중치 = 인자별 목표 기여 비율, 단위 상수는 기준 구간에서 역산(얼림)",
+  "미수집 인자는 0으로 세지 않고 «미수집»으로 표시, 가중치는 나머지에 재배분",
+  "기준 소모품·기준 수명으로 마모율(%) 환산 — 예측이 아니라 환산값",
+  "사용강도 = 평균 소모품 대비 배수",
+  "70/90/100 단계 + 70%에서 발주 권고",
+  "교체·정비 이력 이후만 누적",
+  "같은 조건 묶음의 추세(가중치 없는 관측 사실)",
+  "경보는 결정적 규칙 + 근거 문장, 끄기는 «소모품+규칙» 단위·단계 상승 시 재표시·기한 7일",
+  "정답(교체 이력) 없이 모델 비교: 내부 일관성 · 순위 안정성 · 물리 정합"
+ ],
+ "alarm_budget": 0.05,
+ "intensity_warn": 2.0,
+ "order_at": 70,
+ "mute": {
+  "unit": "consumable+rule",
+  "default_days": 7,
+  "reraise_on_escalation": true
+ },
+ "signals": {
+  "time": {
+   "aliases": [
+    "Update_time",
+    "TimeStamp",
+    "timestamp",
+    "time",
+    "datetime",
+    "TAG_MIN",
+    "시각",
+    "일시",
+    "Date"
+   ],
+   "role": "time",
+   "meaning": "기록 시각"
+  },
+  "state": {
+   "aliases": [
+    "RunState",
+    "state",
+    "status",
+    "가동상태",
+    "설비상태"
+   ],
+   "role": "gate",
+   "meaning": "가동 상태"
+  },
+  "alarm": {
+   "aliases": [
+    "Alarm",
+    "AlarmStatus",
+    "alarm",
+    "alarm_code",
+    "알람"
+   ],
+   "role": "event",
+   "meaning": "설비 알람"
+  },
+  "consumable": {
+   "aliases": [
+    "ToolNo",
+    "tool",
+    "tool_id",
+    "T",
+    "공구번호"
+   ],
+   "role": "key",
+   "required": true,
+   "meaning": "공구 번호"
+  },
+  "consumable_name": {
+   "aliases": [
+    "ToolName",
+    "tool_name",
+    "공구명"
+   ],
+   "role": "label",
+   "meaning": "공구 이름(지름·종류 추정)"
+  },
+  "program": {
+   "aliases": [
+    "ProgName",
+    "RunPGM",
+    "program",
+    "MainPGM",
+    "프로그램"
+   ],
+   "role": "context",
+   "meaning": "가공 프로그램"
+  },
+  "segment": {
+   "aliases": [
+    "part_model",
+    "PartModel",
+    "품번",
+    "model"
+   ],
+   "role": "segment",
+   "meaning": "부품 모델(공구 세트가 바뀌는 단위)"
+  },
+  "load": {
+   "aliases": [
+    "Cur_Max",
+    "SpindleLoad",
+    "spindle_current",
+    "cut_load",
+    "Spindle_Current",
+    "주축부하",
+    "주축전류"
+   ],
+   "role": "measure",
+   "required": true,
+   "unit": "전류 또는 부하",
+   "meaning": "주축 부하 — 마모가 진행되면 같은 조건에서 오른다"
+  },
+  "vibration": {
+   "aliases": [
+    "Vib_max",
+    "re:^Vib_[XYZ]_mms$",
+    "vibration",
+    "vib",
+    "진동"
+   ],
+   "combine": "max",
+   "role": "measure",
+   "unit": "mm/s",
+   "meaning": "진동 속도 — 충격·채터"
+  },
+  "rpm": {
+   "aliases": [
+    "SpindleRPM",
+    "rpm",
+    "spindle_speed",
+    "S",
+    "회전수"
+   ],
+   "role": "condition",
+   "meaning": "주축 회전수"
+  },
+  "feed": {
+   "aliases": [
+    "Feed",
+    "feed",
+    "feedrate",
+    "F",
+    "이송"
+   ],
+   "role": "condition",
+   "meaning": "이송 속도"
+  },
+  "quality_ok": {
+   "aliases": [
+    "re:^(FanucOk|VibOk|CurOk)$",
+    "quality_ok"
+   ],
+   "combine": "all",
+   "role": "gate",
+   "meaning": "수집 품질 플래그(전부 1일 때만 센다)"
+  },
+  "vib_age": {
+   "aliases": [
+    "VibAgeMs",
+    "vib_age_ms"
+   ],
+   "role": "quality",
+   "unit": "ms",
+   "meaning": "진동 값의 나이 — 오래된 값은 충격으로 세지 않는다(신선도)"
+  }
+ },
+ "id": "std-mct",
+ "process": "MCT",
+ "process_ko": "MCT 절삭가공",
+ "question": "어느 공구가 먼저 닳는가 · 언제 교체 준비·발주하는가",
+ "unit": {
+  "name": "절삭 기록 행(초 단위 배분)",
+  "basis": "time",
+  "max_gap_sec": 1.0,
+  "parallel": false
+ },
+ "consumable": {
+  "name": "공구",
+  "examples": [
+   "엔드밀",
+   "드릴",
+   "탭",
+   "페이스커터",
+   "보링바"
+  ]
+ },
+ "gate": [
+  {
+   "signal": "state",
+   "contains_any": [
+    "절삭",
+    "cutting",
+    "CUTTING"
+   ],
+   "optional": true
+  },
+  {
+   "signal": "consumable",
+   "gt": 0
+  },
+  {
+   "signal": "quality_ok",
+   "eq": 1,
+   "optional": true
+  }
+ ],
+ "factors": [
+  {
+   "id": "base",
+   "label": "실가공",
+   "kind": "base",
+   "signal": "load",
+   "floor": 0.2,
+   "scope": "global",
+   "weight": 60,
+   "why": "같은 시간을 깎아도 부하가 크면 더 닳는다"
+  },
+  {
+   "id": "overload",
+   "label": "과부하",
+   "kind": "excess",
+   "signal": "load",
+   "threshold": {
+    "quantile": 0.95
+   },
+   "scope": "global",
+   "weight": 20,
+   "why": "기준 구간 95백분위를 넘는 부하의 초과분"
+  },
+  {
+   "id": "shock",
+   "label": "충격",
+   "kind": "excess",
+   "signal": "vibration",
+   "threshold": {
+    "quantile": 0.99
+   },
+   "scope": "global",
+   "weight": 10,
+   "instant_ratio": 0.5,
+   "valid": {
+    "signal": "vib_age",
+    "between": [
+     0,
+     250
+    ]
+   },
+   "why": "진동 99백분위 초과 — 치핑·파손 전조"
+  },
+  {
+   "id": "change",
+   "label": "조건 급변",
+   "kind": "change",
+   "signals": [
+    "feed",
+    "rpm"
+   ],
+   "threshold": {
+    "quantile": 0.99
+   },
+   "weight": 5,
+   "why": "같은 공구에서 이송·회전수가 급히 바뀌는 순간의 충격"
+  },
+  {
+   "id": "alarm",
+   "label": "알람",
+   "kind": "event",
+   "signal": "alarm",
+   "weight": 5,
+   "uncalibrated_multiplier": 10,
+   "why": "알람 상태로 깎인 시간"
+  }
+ ],
+ "modes": {
+  "default": "wear",
+  "breakage": {
+   "name_regex": "(?i)(TAP|탭)",
+   "drill_regex": "(?i)(\\d+(?:\\.\\d+)?)\\s*D/?R|(?:\\bDR|DRILL|드릴)\\D{0,3}(\\d+(?:\\.\\d+)?)",
+   "drill_below_mm": 6.0,
+   "factors": [
+    "overload",
+    "shock"
+   ],
+   "instant": "shock",
+   "why": "탭·소경 드릴은 닳기 전에 부러지는 것이 주 고장 — 과부하·충격 누적과 즉시 경보로 본다"
+  }
+ },
+ "groups": [
+  {
+   "id": "TAP",
+   "regex": "(?i)TAP|탭"
+  },
+  {
+   "id": "DR",
+   "regex": "(?i)\\bDR|DRILL|드릴"
+  },
+  {
+   "id": "EM",
+   "regex": "(?i)\\bEM|END ?MILL|엔드밀"
+  },
+  {
+   "id": "FC",
+   "regex": "(?i)\\bFC|FACE|페이스"
+  },
+  {
+   "id": "BR",
+   "regex": "(?i)BORING|보링|\\bBB"
+  },
+  {
+   "id": "RM",
+   "regex": "(?i)REAMER|리머"
+  },
+  {
+   "id": "CH",
+   "regex": "(?i)CHAMF|챔퍼|면취"
+  }
+ ],
+ "trends": [
+  {
+   "signal": "load",
+   "bad": "up",
+   "condition": {
+    "program": null,
+    "rpm": 100,
+    "feed": 50
+   },
+   "min_per_period": 30,
+   "min_periods": 4,
+   "flag_pct_per_week": 1.0,
+   "meaning": "같은 공구·프로그램·회전수·이송인데 부하가 오른다 → 마모 진행 원인 후보"
+  }
+ ],
+ "life": {
+  "unit": "days",
+  "default": 30,
+  "options": [
+   7,
+   14,
+   30,
+   60,
+   90
+  ],
+  "weekly_hours": 80,
+  "weekly_hours_options": [
+   40,
+   60,
+   80,
+   120,
+   168
+  ],
+  "anchor": "set"
+ },
+ "levels": [
+  {
+   "at": 70,
+   "name": "주의"
+  },
+  {
+   "at": 90,
+   "name": "교체 준비"
+  },
+  {
+   "at": 100,
+   "name": "교체"
+  }
+ ],
+ "reset": {
+  "on": [
+   "replacement"
+  ],
+  "how": "교체 시각 이후만 누적"
+ },
+ "physical_check": {
+  "proxy": "diameter_x_rpm",
+  "expect": "positive",
+  "meaning": "지름이 크고 빨리 도는 공구가 더 닳아야 한다"
+ },
+ "scenarios": [
+  "MCT-01",
+  "MCT-02"
+ ],
+ "data_requirements": {
+  "minimum": [
+   "시각",
+   "공구 번호",
+   "주축 부하(전류)",
+   "가동 상태"
+  ],
+  "better": [
+   "공구 이름",
+   "프로그램",
+   "회전수·이송",
+   "진동",
+   "알람",
+   "공구 교체 이력"
+  ]
+ },
+ "not_claimed": [
+  "교체 이력 없이 수명 예측 정확도",
+  "진동 첨도 미수집 시 파손 전조 감지"
+ ]
+}

@@ -1,0 +1,330 @@
+{
+ "schema_version": 1,
+ "version": "0.1.0",
+ "status": "initial",
+ "claims": {
+  "life_is_conversion": true,
+  "causal_effects": false,
+  "automatic_machine_control": false,
+  "weights_are_initial": true
+ },
+ "techniques": [
+  "판정 구간만 센다(가동·품질 게이트)",
+  "부품 모델·레시피가 바뀌면 구간을 나눈다",
+  "가중치 = 인자별 목표 기여 비율, 단위 상수는 기준 구간에서 역산(얼림)",
+  "미수집 인자는 0으로 세지 않고 «미수집»으로 표시, 가중치는 나머지에 재배분",
+  "기준 소모품·기준 수명으로 마모율(%) 환산 — 예측이 아니라 환산값",
+  "사용강도 = 평균 소모품 대비 배수",
+  "70/90/100 단계 + 70%에서 발주 권고",
+  "교체·정비 이력 이후만 누적",
+  "같은 조건 묶음의 추세(가중치 없는 관측 사실)",
+  "경보는 결정적 규칙 + 근거 문장, 끄기는 «소모품+규칙» 단위·단계 상승 시 재표시·기한 7일",
+  "정답(교체 이력) 없이 모델 비교: 내부 일관성 · 순위 안정성 · 물리 정합"
+ ],
+ "alarm_budget": 0.05,
+ "intensity_warn": 2.0,
+ "order_at": 70,
+ "mute": {
+  "unit": "consumable+rule",
+  "default_days": 7,
+  "reraise_on_escalation": true
+ },
+ "signals": {
+  "time": {
+   "aliases": [
+    "Update_time",
+    "TimeStamp",
+    "timestamp",
+    "time",
+    "datetime",
+    "TAG_MIN",
+    "시각",
+    "일시",
+    "Date"
+   ],
+   "role": "time",
+   "meaning": "기록 시각"
+  },
+  "state": {
+   "aliases": [
+    "RunState",
+    "state",
+    "status",
+    "가동상태",
+    "설비상태"
+   ],
+   "role": "gate",
+   "meaning": "가동 상태"
+  },
+  "alarm": {
+   "aliases": [
+    "Alarm",
+    "AlarmStatus",
+    "alarm",
+    "alarm_code",
+    "알람"
+   ],
+   "role": "event",
+   "meaning": "설비 알람"
+  },
+  "consumable": {
+   "aliases": [
+    "tool_id",
+    "spindle",
+    "nutrunner",
+    "station",
+    "bit_id",
+    "체결기",
+    "스핀들"
+   ],
+   "role": "key",
+   "required": true,
+   "meaning": "체결기(스핀들) 번호"
+  },
+  "consumable_name": {
+   "aliases": [
+    "bit_name",
+    "tool_name",
+    "비트"
+   ],
+   "role": "label",
+   "meaning": "비트 규격(소경이면 파손형)"
+  },
+  "program": {
+   "aliases": [
+    "pset",
+    "Pset",
+    "program",
+    "workpiece_location",
+    "screw_position",
+    "체결위치"
+   ],
+   "role": "context",
+   "meaning": "체결 위치·프로그램"
+  },
+  "segment": {
+   "aliases": [
+    "model",
+    "screw_lot",
+    "나사LOT"
+   ],
+   "role": "segment",
+   "meaning": "모델·나사 LOT"
+  },
+  "load": {
+   "aliases": [
+    "final_torque",
+    "torque_max",
+    "peak_torque",
+    "torque",
+    "최종토크"
+   ],
+   "role": "measure",
+   "required": true,
+   "unit": "Nm",
+   "meaning": "최종(최대) 토크"
+  },
+  "angle": {
+   "aliases": [
+    "final_angle",
+    "angle_max",
+    "angle",
+    "최종각도"
+   ],
+   "role": "measure",
+   "unit": "deg",
+   "meaning": "최종 각도 — 캠아웃·미끄러짐 시 커진다"
+  },
+  "gradient": {
+   "aliases": [
+    "gradient",
+    "torque_rate",
+    "토크기울기"
+   ],
+   "role": "measure",
+   "meaning": "토크 기울기"
+  },
+  "rework": {
+   "aliases": [
+    "rework",
+    "retightening",
+    "재체결"
+   ],
+   "role": "event",
+   "meaning": "재체결"
+  }
+ },
+ "id": "std-screw",
+ "process": "체결",
+ "process_ko": "나사 체결",
+ "question": "체결 비트·소켓이 교체 시점에 가까운가 · 캠아웃·과토크가 쌓이는가",
+ "unit": {
+  "name": "체결 1회",
+  "basis": "cycle",
+  "parallel": true
+ },
+ "consumable": {
+  "name": "체결 비트·소켓",
+  "examples": [
+   "비트",
+   "소켓",
+   "너트러너 스핀들"
+  ]
+ },
+ "gate": [
+  {
+   "signal": "load",
+   "gt": 0
+  }
+ ],
+ "factors": [
+  {
+   "id": "base",
+   "label": "체결 횟수",
+   "kind": "base",
+   "signal": "load",
+   "floor": 0.5,
+   "scope": "global",
+   "weight": 60,
+   "why": "체결 1회 = 1, 토크가 크면 더 무겁게"
+  },
+  {
+   "id": "overload",
+   "label": "과토크",
+   "kind": "excess",
+   "signal": "load",
+   "threshold": {
+    "quantile": 0.95
+   },
+   "scope": "context",
+   "weight": 15,
+   "instant_ratio": 0.3,
+   "why": "같은 위치 평소 95백분위를 넘는 토크"
+  },
+  {
+   "id": "slip",
+   "label": "캠아웃·미끄러짐",
+   "kind": "excess",
+   "signal": "angle",
+   "threshold": {
+    "quantile": 0.99
+   },
+   "scope": "context",
+   "weight": 15,
+   "why": "각도가 평소보다 크게 돈다 → 비트 날 마모·이탈"
+  },
+  {
+   "id": "rework",
+   "label": "재체결",
+   "kind": "event",
+   "signal": "rework",
+   "weight": 5,
+   "uncalibrated_multiplier": 5,
+   "why": "재체결은 비트에 한 번 더 부하"
+  },
+  {
+   "id": "change",
+   "label": "조건 급변",
+   "kind": "change",
+   "signals": [
+    "load"
+   ],
+   "threshold": {
+    "quantile": 0.99
+   },
+   "weight": 5,
+   "why": "토크 급변"
+  }
+ ],
+ "modes": {
+  "default": "wear",
+  "breakage": {
+   "name_regex": "(?i)(M[1-3](\\.\\d)?\\b|T[5-9]\\b|T10\\b|PH0|PH1\\b)",
+   "factors": [
+    "overload",
+    "slip"
+   ],
+   "instant": "overload",
+   "why": "소경 비트(M3 이하·T10 이하)는 닳기 전에 부러질 수 있다 — 현장 확인 후 지정"
+  }
+ },
+ "trends": [
+  {
+   "signal": "angle",
+   "bad": "up",
+   "condition": {
+    "program": null
+   },
+   "min_per_period": 20,
+   "min_periods": 4,
+   "flag_pct_per_week": 1.0,
+   "meaning": "같은 위치인데 최종 각도가 늘어난다 → 비트 마모·나사 산 문제 원인 후보"
+  },
+  {
+   "signal": "gradient",
+   "bad": "down",
+   "condition": {
+    "program": null
+   },
+   "min_per_period": 20,
+   "min_periods": 4,
+   "flag_pct_per_week": 1.0,
+   "meaning": "토크 기울기가 내려간다 → 체결 강성 저하 원인 후보"
+  }
+ ],
+ "life": {
+  "unit": "cycles",
+  "default": 50000,
+  "options": [
+   20000,
+   50000,
+   100000,
+   200000
+  ],
+  "anchor": "mean",
+  "meaning": "100% = 비트 교체 주기 도달"
+ },
+ "levels": [
+  {
+   "at": 70,
+   "name": "주의"
+  },
+  {
+   "at": 90,
+   "name": "교체 준비"
+  },
+  {
+   "at": 100,
+   "name": "교체"
+  }
+ ],
+ "reset": {
+  "on": [
+   "replacement"
+  ],
+  "how": "비트 교체 이후만 누적"
+ },
+ "physical_check": null,
+ "scenarios": [
+  "FAS-01",
+  "FAS-02"
+ ],
+ "data_requirements": {
+  "minimum": [
+   "시각",
+   "체결기 번호",
+   "최종 토크"
+  ],
+  "better": [
+   "최종 각도",
+   "토크 곡선",
+   "체결 위치",
+   "재체결 여부",
+   "비트 교체 이력"
+  ]
+ },
+ "not_claimed": [
+  "축력(클램프력) 추정",
+  "체결기 OK/NOK 판정 대체"
+ ]
+}
