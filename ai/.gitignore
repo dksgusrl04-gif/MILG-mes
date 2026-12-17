@@ -7,6 +7,10 @@ state/routes.previous.json
 state/.lock
 state/pilot-*
 state/pilot.sqlite3*
+state/factory-prices.json
+state/mct-active.json
+state/mct-overlays/
+reports/mct-trial/
 state/field-candidates/
 reports/process-packs/
 reports/spot-weld/

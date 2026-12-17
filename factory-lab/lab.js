@@ -71,8 +71,10 @@ function draw(){
  const top=r.positive;
  $('reason').textContent=none?'센서 입력을 확인하세요':r.alert?'마모 측정 요청'+(top?' · 점수 상승 기여  '+label[top]:''):'기존 점검 기준을 유지하세요';
  $('advice').textContent=(none?'누락 신호를 복구하고 현장 기준에 따라 점검하세요.':r.alert?'실측 마모와 가공 조건을 대조해 교체 여부를 결정하세요.':'분류 점수는 불량 확률이 아닙니다.')+(r.action?'  모의 조치 · '+action[r.action]:'');
+ const check=r.watch?.dc_shift?'최근 5건 중 3건 이상에서 AC 대비 DC 전류가 높습니다. 가공 조건과 센서 영점을 확인하세요.':r.watch?.flat_channels?.length?'동일 신호가 네 번 이상 반복됩니다. 센서 연결을 확인하세요.':'';
+ show('signalCheck',!!check);$('signalCheck').textContent=check;
  $('widget').disabled=none;$('step').disabled=pos===data.rows.length-1;
- $('next').disabled=!data.rows.slice(pos+1).some(x=>x.alert!==false);chart();
+ $('next').disabled=!data.rows.some((x,i)=>i>pos&&attention(x,i));chart();
  const last=reviews.filter(v=>v.event_id===r.event).at(-1);
  show('decision',!!last);
  if(last){
@@ -90,7 +92,7 @@ function draw(){
 }
 function move(i,auto=false){
  if(!auto)stop();hideWidget();pos=Math.min(data.rows.length-1,Math.max(0,i));
- if(pos===data.rows.length-1||($('pause').checked&&data.rows[pos].alert!==false))stop();
+ if(pos===data.rows.length-1||($('pause').checked&&attention(data.rows[pos],pos)))stop();
  draw();
 }
 function costs(m){
@@ -133,7 +135,24 @@ function audit(){
  }).join('')+'<p>표시 시간은 위젯 결과 표시부터 기록 저장까지입니다. 실제 설비 조치 시간과 구분합니다.</p>';
 }
 $('print').onclick=()=>window.print();
+let comparison;
+function renderTrial(){
+ show('trialCard',!!comparison&&!!data?.simulated&&data.model_sha256===comparison.sha);
+ if($('trialCard').hidden)return;
+ const pairs=comparison.pairs.filter(r=>r.mode===data.source);
+ const table=pairs.map(r=>{
+  const avg=(key,k)=>fmt(r[key][k]/r.count);
+  const avgCost=key=>won((r[key].checks*(2*cfg.stopCost+cfg.labor/30)+r[key].replacements*(cfg.toolCost+8*cfg.stopCost)+r[key].over*cfg.loss)/r.count);
+  return '<tr><td>'+r.cap+'회</td><td>'+avg('before','over')+' → '+avg('after','over')+'</td><td>'+avg('before','checks')+' → '+avg('after','checks')+'</td><td>'+avg('before','fp')+' → '+avg('after','fp')+'</td><td>'+avgCost('before')+' → '+avgCost('after')+'</td></tr>';
+ }).join('');
+ $('trialResult').innerHTML='<p>NASA 밀링 · '+desc[data.source]+' · 기존 → 후보 · 72건씩 시드 42~51의 평균입니다. 아래 고정 시험에는 현재 화면의 수동 조치를 포함하지 않습니다.</p><div class="scroll"><table><tr><th>상한</th><th>기준 이상 작업</th><th>점검</th><th>정상 중 경보</th><th>가정 비용</th></tr>'+table+'</table></div><p>80회 모의 비교에서 후보의 점검 부담이 늘어난 조건이 있어 기존 점수를 유지했습니다. 비용은 현재 가정으로 다시 계산하며, 모델 평가 당시에는 기준 이상 작업당 2만 원을 가정했습니다.</p><p>전류 비율 경고는 마모 판정과 별개입니다. 모의 편향 20회에서 모두 감지했고, 나머지 60회에서는 발생하지 않았습니다. 실제 공장 성능은 별도 확인이 필요합니다.</p>';
+}
+fetch('./trial.json').then(r=>r.json()).then(r=>{comparison=r;if(data)renderTrial()}).catch(()=>error('비교 자료를 불러오지 못했습니다. 새로고침하세요.'));
+function attention(r,i){
+ return r.alert!==false||(r.watch?.dc_shift&&!data.rows[i-1]?.watch?.dc_shift);
+}
 function compare(){
+ renderTrial();
  audit();
  const m=data.metrics,f=data.fixed,e=economics();
  $('summary').textContent=(data.simulated?'모의 생산 비교':'기록 재생 평가')+' · 전체 '+m.rows+'건'+(data.decisions?' · 담당자 개입 '+data.decisions.length+'회':'');
@@ -170,7 +189,7 @@ $('play').onclick=()=>{
 $('speed').onchange=()=>{if(timer){stop();$('play').click()}};
 $('reset').onclick=()=>move(0);
 $('step').onclick=()=>move(pos+1);
-$('next').onclick=()=>{const i=data.rows.findIndex((r,i)=>i>pos&&r.alert!==false);if(i>=0)move(i)};
+$('next').onclick=()=>{const i=data.rows.findIndex((r,i)=>i>pos&&attention(r,i));if(i>=0)move(i)};
 $('log').onclick=e=>{const tr=e.target.closest('tr');if(tr)move(+tr.dataset.pos)};
 $('widget').onclick=async()=>{
  stop();error();const r=data.rows[pos];widget.hidden=false;
@@ -213,6 +232,6 @@ $('settingsForm').onsubmit=e=>{
 };
 $('save').onclick=()=>{
  if(!data||busy)return;
- stop();download('MILG-'+data.source+'-'+data.id+'.json',JSON.stringify({...data,assumptions:cfg,economics:economics(),shifts:shifts(),reviews,limitations:'Public simulation only. Not production validation. Reviews do not control equipment. No training.'},null,2),'application/json')
+ stop();download('MILG-'+data.source+'-'+data.id+'.json',JSON.stringify({...data,assumptions:cfg,economics:economics(),shifts:shifts(),trial:data.simulated&&comparison?.sha===data.model_sha256?comparison:null,reviews,limitations:'Public simulation only. Not production validation. Reviews do not control equipment. No training.'},null,2),'application/json')
 };
 setup();run('wear');

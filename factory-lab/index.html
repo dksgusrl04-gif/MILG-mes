@@ -71,7 +71,7 @@
 <svg id="trend" viewBox="0 0 500 112" aria-label="최근 작업별 분류 점수와 등록 임계값"></svg>
 <div id="sensors"></div>
 <div class="recommend"><strong id="reason"></strong><div id="advice"></div></div>
-<button id="widget" class="primary">MILG 위젯에서 조사 · 보류 →</button>
+<p id="signalCheck" class="warning warn" hidden></p><button id="widget" class="primary">MILG 위젯에서 조사 · 보류 →</button>
 </article></div>
 <article class="card log" id="decision" hidden>
 <div class="row"><h2>담당자 판단 실험</h2><b id="elapsed"></b></div>
@@ -83,7 +83,8 @@
 <section id="compare" hidden>
 <div class="row"><h2 id="summary"></h2><div class="tools"><button id="print">인쇄 · PDF</button><button id="costedit">비용 가정 변경</button></div></div>
 <div id="metrics" class="kpis"></div><div id="explain" class="line"></div>
-<div id="policy" class="grid"><article class="card"><h2>같은 생산량에서의 차이</h2><div id="diff"></div></article><article class="card"><h2>고객의 도입 비용 회수</h2><div id="gain"></div></article></div>
+<article class="card" id="trialCard" hidden><h2>모델 교체 검증 · 기존 모델 유지</h2><div id="trialResult"></div></article>
+<div id="policy" class="grid" style="margin-top:16px"><article class="card"><h2>같은 생산량에서의 차이</h2><div id="diff"></div></article><article class="card"><h2>고객의 도입 비용 회수</h2><div id="gain"></div></article></div>
 <article class="card log" id="shiftCard"><h2>교대별 경보 부담</h2><div id="shifts"></div></article>
 <article class="card log"><h2>검출 근거와 해석 범위</h2><div id="quality"></div></article><article id="record" class="card log" hidden></article>
 </section>

@@ -32,6 +32,24 @@ const simulation=(()=>{
   return {vb:v[0],sensors,score:missing?null:v[7],alert:missing?null:v[8],
     positive:missing?null:keys[v[10]],top:missing?[]:v[9].map(i=>({feature:keys[i],measured_value:sensors[keys[i]]}))};
  }
+ function annotate(rows){
+  const tools=new Map();
+  let flags=[];
+  const median=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return (b[Math.floor(n/2)]+b[Math.floor((n-1)/2)])/2};
+  for(const r of rows){
+   if(r.alert==null){flags=[];continue}
+   const x=keys.map(k=>r.sensors[k]);
+   const s=tools.get(r.tool)||{anchor:x,last:[],load:0,step:0,prev:[],repeat:x.map(()=>0)};
+   const level=median(x.map((v,i)=>Math.max(-3,Math.min(3,Math.log((v+1e-6)/(s.anchor[i]+1e-6))))));
+   const trend=s.last.length?level-median(s.last):0;
+   s.last=[...s.last,level].slice(-4);s.load+=Math.exp(level);s.step++;
+   s.repeat=x.map((v,i)=>v===s.prev[i]?s.repeat[i]+1:1);s.prev=x;
+   flags=[...flags,x[0]>0&&x[1]>4.6*x[0]].slice(-5);
+   r.watch={step:s.step,relative_load:+s.load.toFixed(4),trend:+trend.toFixed(5),
+    flat_channels:keys.filter((k,i)=>s.repeat[i]>=4),dc_shift:flags.length===5&&flags.filter(Boolean).length>=3};
+   tools.set(r.tool,s);
+  }
+ }
  function path(cfg,assisted,choices={}){
   let serial=1,age=0,minute=0;
   const limit=assisted?cfg.maximum:cfg.interval;
@@ -62,6 +80,7 @@ const simulation=(()=>{
   }
   const id=uid();
   const rows=real?table.rows.map(([ref,tool,minute,v])=>({...unpack(v),ref,tool,minute,lot:'NASA-'+tool})):path(c,true);
+  annotate(rows);
   rows.forEach((r,i)=>r.event=id+'-'+i);
   const baseline=real?null:path(c,false);
   active={id,created:now(),config:c,source:c.mode,simulated:!real,field_validated:false,
@@ -76,6 +95,7 @@ const simulation=(()=>{
   const decisions=[...(active.decisions||[]),{event_id:r.event,ref:r.ref,review_id:last.review_id,choice,created:now()}];
   const rows=path(active.config,true,Object.fromEntries(decisions.map(d=>[d.ref,d.choice])));
   const id=uid();
+  annotate(rows);
   rows.forEach((v,j)=>v.event=j<=i?active.rows[j].event:id+'-'+j);
   active={...active,rows,decisions,automatic_metrics:active.automatic_metrics||active.metrics,metrics:summarize(rows,table.limit)};
   return active;
@@ -83,7 +103,7 @@ const simulation=(()=>{
  async function widgetRequest(route,b){
   const row=active.rows.find(r=>r.event===(b.cycle_id||b.event_id));
   if(!row||row.alert==null)throw Error('다시 작업을 선택해 주세요.');
-  if(route==='/api/cycle')return {event_id:row.event,process:'mct_nasa',release:table.sha.slice(0,8),
+  if(route==='/api/cycle')return {mct_watch:row.watch,event_id:row.event,process:'mct_nasa',release:table.sha.slice(0,8),
    decision_status:'experimental_alert',rows:[{p:row.score,alert:row.alert,top:row.top}]};
   if(route==='/api/review')return {...b,created:now(),review_id:++reviewId,training_performed:false};
   throw Error('공개 체험판에서는 지원하지 않는 기능입니다.');

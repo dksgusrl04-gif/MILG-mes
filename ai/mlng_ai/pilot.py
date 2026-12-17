@@ -501,6 +501,9 @@ class PilotEngine:
             if db.execute('SELECT 1 FROM learning_lots WHERE scope=? AND process=? AND lot=?',
                           (scope,result['process'],payload['lot_id'])).fetchone():
                 raise ValueError('LOT is closed')
+            if result['process'].startswith('mct_'):
+                from .mct_watch import augment
+                augment(db, self, payload, result, scope)
             result.update(event_id=event_id, created=now())
             db.execute('INSERT INTO events VALUES(?,?,?,?,?,?,?,?)',
                        (event_id, request_hash, result['created'], result['process'], scope, payload['lot_id'],

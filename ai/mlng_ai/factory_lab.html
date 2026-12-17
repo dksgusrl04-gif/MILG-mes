@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lab" content="__LAB_KEY__"><meta name="price" content="__PRICES__"><title>MILG · MCT 공장 시뮬레이터</title>
+<link rel="stylesheet" href="/lab.css"><script defer src="/milg-widget.js"></script><script defer src="/lab.js"></script></head>
+<body>
+<header><div><strong class="logo">MILG</strong><b class="brand">Factory Lab</b></div>
+<nav><button class="on" data-tab="monitor">운영 모니터</button><button data-tab="compare">정책·비용 비교</button><button data-tab="poc">PoC 설계</button></nav>
+<span class="local">● &nbsp;로컬 실험실</span></header>
+<main>
+<section class="heading"><div><small id="source">실험실 · 운영 데이터 분리</small><h1>MCT 공구 교체 시뮬레이터</h1></div>
+<div class="tools"><button id="setup">실험 조건</button><button id="save">결과 저장 ↓</button></div></section>
+<div id="notice" role="alert" hidden></div>
+<div id="loading" role="status">등록된 MILG 엔진으로 작업을 계산하고 있습니다…</div>
+<div id="workspace" hidden>
+<section id="monitor">
+<div class="controls card">
+<div class="tools"><select id="mode" aria-label="시나리오"><option value="standard">일정한 마모</option><option selected value="wear">마모 가속</option><option value="drift">전류 센서 편향</option><option value="offline">진동 센서 단절</option><option value="nasa">NASA 기록 재생</option><option value="csv">내 CSV 재생</option></select>
+<button id="reset" title="처음으로">↺</button><button id="play" class="primary">▶ 재생</button><button id="step">한 건 진행</button>
+<select id="speed" aria-label="재생 속도"><option value="2000">0.5×</option><option value="1000" selected>1×</option><option value="333">3×</option><option value="100">10×</option></select></div>
+<input id="seek" type="range" min="0" value="0" aria-label="작업 순서"><b id="index"></b><button id="next">다음 경보·누락 →</button>
+</div>
+<div class="line"><span id="scenario"></span><label><input type="checkbox" id="pause" checked> 경보·센서 누락 시 정지</label></div>
+<div class="grid">
+<article class="card machine"><div class="row"><h2>01 &nbsp; 밀링 셀</h2><span id="state" class="badge"></span></div>
+<svg viewBox="0 0 580 318" role="img" aria-label="밀링 가공기 주축과 공구, 가공물의 모의 작동도" id="cell">
+<defs>
+<linearGradient id="metal"><stop stop-color="#879cb3"/><stop offset=".28" stop-color="#e7f0f7"/><stop offset=".68" stop-color="#b3c6da"/><stop offset="1" stop-color="#647e9e"/></linearGradient>
+<linearGradient id="housing" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce6f3"/></linearGradient>
+<linearGradient id="inside" x2="0" y2="1"><stop stop-color="#11233e"/><stop offset="1" stop-color="#344e6a"/></linearGradient>
+<pattern id="floor" width="36" height="18" patternUnits="userSpaceOnUse"><path d="M0 9L18 0L36 9L18 18Z" stroke="#d7e1ef" fill="none" stroke-width=".7"/></pattern>
+<pattern id="slats" width="15" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H15" stroke="#526784" stroke-width="2"/></pattern>
+</defs>
+<path d="M0 191H580V318H0Z" fill="url(#floor)"/>
+<path d="M30 275L379 311L554 252L175 215Z" fill="#b7c9de" opacity=".48"/>
+<g stroke-linejoin="round">
+<path d="M79 60L146 29H501L443 60Z" fill="#fdfefe" stroke="#c8d5e4"/>
+<path d="M443 60L501 29V243L443 278Z" fill="#9eafc5"/>
+<path d="M452 68L491 47V221L452 244Z" fill="#8498b1"/>
+<path d="M80 249H444V279H80Z" fill="#344966"/><path d="M92 279H141V286H92ZM385 279H427V286H385Z" fill="#182a43"/>
+<rect x="78" y="59" width="367" height="196" fill="url(#housing)" stroke="#b8c9dc"/>
+<path d="M78 59H445V72H78Z" fill="#4356dc"/><path d="M445 59L502 29V41L445 72Z" fill="#273781"/>
+<path d="M102 82H375V239H102Z" fill="url(#inside)" stroke="#7388a0" stroke-width="5"/>
+<path d="M130 85H346V208H130Z" fill="url(#slats)"/>
+<path d="M105 234L139 206H333L373 234Z" fill="#678098"/>
+<g id="table"><path d="M143 219L174 202H303L330 219Z" fill="url(#metal)"/><path d="M143 219H330V230H143Z" fill="#849cb7"/>
+<path d="M177 213V194L193 187H281L298 194V213Z" fill="#7185a0"/>
+<path d="M189 195L205 181H263L281 195Z" fill="#e0eaf8"/><path d="M189 195H281V209H189Z" fill="url(#metal)"/>
+<path d="M168 213V199H192V213ZM279 213V199H303V213Z" fill="#4264ee"/></g>
+<g id="spindle"><path d="M183 83H286V126L269 139H198L183 126Z" fill="url(#housing)"/>
+<rect x="198" y="91" width="72" height="9" rx="2" fill="#90a4be"/>
+<path d="M205 132H264V146L253 158H216L205 146Z" fill="url(#metal)"/>
+<path d="M219 157H250V167H219Z" fill="#667f9f"/><rect x="228" y="167" width="13" height="24" fill="url(#metal)"/>
+<path d="M228 177l13 -6M228 183l13 -6M228 189l13 -6" stroke="#485b73" stroke-width="3"/></g>
+<g id="chips" stroke="#88edff" stroke-width="2"><path d="M222 187l-12 -10m34 9l14 -12m-11 17l19 -3m-50 3l-17 -3"/></g>
+<rect x="386" y="91" width="42" height="119" rx="3" fill="#b3c2d6"/>
+<rect x="391" y="98" width="32" height="42" fill="#182d4b"/><path d="M395 129l6 -9 5 4 4 -15 4 12 6 -7" fill="none" stroke="#58e0ce" stroke-width="2"/>
+<path d="M393 150H421M393 158H421M393 166H421" stroke="#627993" stroke-width="4" stroke-dasharray="4 2"/>
+<circle cx="407" cy="187" r="8" fill="#ef9255" stroke="#f6cf70" stroke-width="3"/>
+<path d="M402 44V20" stroke="#647e9e" stroke-width="5"/><rect id="lamp" x="394" y="6" width="16" height="22" rx="5" fill="#12ba96"/>
+<path d="M243 165H307L326 147H370" fill="none" stroke="#8fc5fd"/>
+<circle cx="243" cy="165" r="3.5" fill="#54ecda"/>
+<text id="tool" x="317" y="140" fill="white" font-size="15" font-weight="700"></text>
+<text x="103" y="270" fill="#e5edf7" font-size="10" letter-spacing="2">MILG   /   MCT-01</text></g></svg>
+<div class="idstrip"><div>LOT<b id="lot"></b></div><div>작업 ID<b id="ref"></b></div><div>가공 종료<b id="minute"></b></div></div>
+</article>
+<article class="card insight">
+<div class="row"><h2>02 &nbsp; MILG 분석</h2><span id="version"></span></div>
+<div class="scoreline"><strong id="score"></strong><span id="scorelabel">분류 점수</span><span id="threshold"></span></div>
+<svg id="trend" viewBox="0 0 500 112" aria-label="최근 작업별 분류 점수와 등록 임계값"></svg>
+<div id="sensors"></div>
+<div class="recommend"><strong id="reason"></strong><div id="advice"></div></div>
+<p id="signalCheck" class="warning warn" hidden></p><button id="widget" class="primary">MILG 위젯에서 조사 · 보류 →</button>
+</article></div>
+<article class="card log" id="decision" hidden>
+<div class="row"><h2>담당자 판단 실험</h2><b id="elapsed"></b></div>
+<p id="audit"></p><div class="tools" id="options"><button id="replace" class="primary">지금 모의 교체</button><button id="defer">다음 점검까지 사용</button></div>
+</article>
+<article class="card log"><div class="row"><h2>03 &nbsp; 작업 이력</h2><button class="link" data-tab="compare">전체 결과 보기 ↗</button></div>
+<div class="scroll"><table><thead><tr><th>순번</th><th>공구</th><th>작업</th><th>점수</th><th>엔진</th><th>마모 VB</th><th>모의 조치</th><th>담당자 기록</th></tr></thead><tbody id="log"></tbody></table></div>
+</article></section>
+<section id="compare" hidden>
+<div class="row"><h2 id="summary"></h2><div class="tools"><button id="print">인쇄 · PDF</button><button id="costedit">비용 가정 변경</button></div></div>
+<div id="metrics" class="kpis"></div><div id="explain" class="line"></div>
+<article class="card" id="trialCard" hidden><h2>모델 교체 검증 · 기존 모델 유지</h2><div id="trialResult"></div></article>
+<div id="policy" class="grid" style="margin-top:16px"><article class="card"><h2>같은 생산량에서의 차이</h2><div id="diff"></div></article><article class="card"><h2>고객의 도입 비용 회수</h2><div id="gain"></div></article></div>
+<article class="card log" id="shiftCard"><h2>교대별 경보 부담</h2><div id="shifts"></div></article>
+<article class="card log"><h2>검출 근거와 해석 범위</h2><div id="quality"></div></article><article id="record" class="card log" hidden></article>
+</section>
+<section id="poc" hidden><div class="grid">
+<article class="card"><h2>현장 검증 계획</h2><p>한 대의 MCT를 기준으로 실제 도입 조건을 기록하세요. 모의 결과는 현장 실적으로 집계하지 않습니다.</p><div id="plan" class="form"></div><button id="planSave" class="primary">이 브라우저에 계획 저장</button><span id="saved"></span></article>
+<article class="card"><h2>공급사 수익성</h2><p>부가세 별도 제안가 · 직접비를 입력해야 공헌이익이 계산됩니다.</p><div id="margin"></div><h2>현장에서 확보할 증거</h2><ol><li>기존 교체 규칙과 최근 교체·정지 기록을 확보합니다.</li><li>기준선을 정하고 같은 설비에서 무개입 분석을 시작합니다.</li><li>작업 ID로 경보, 작업자 확인, 실측 마모와 조치를 연결합니다.</li><li>인건비와 정지 손실의 중복을 빼고 구매권자와 전환 조건을 검토합니다.</li></ol><button id="field">현장 검증 기록 양식 ↓</button></article>
+</div></section>
+<footer>로컬 전용 · 설비 제어 및 모델 학습 없음 · 실험 기록은 종료 전에 결과 저장으로 내려받으세요.</footer>
+</div>
+</main>
+<dialog id="settings"><form id="settingsForm"><div class="row"><h2>실험 조건과 비용 가정</h2><button type="button" id="close">닫기</button></div>
+<p>교대는 누적 0분을 시작으로 계산합니다. 작업 5분 · 점검 2분 · 교체 8분. 비용은 예시이며 현장 수치로 바꿀 수 있습니다.</p>
+<div id="fields" class="form"></div>
+<p>정지 비용에는 점검 인건비를 제외하세요. 마모 초과 손실은 불량이 확인된 경우에만 별도 근거로 추정하세요.</p><button class="primary">반영하고 다시 계산</button></form></dialog>
+<dialog id="import"><h2>한 설비의 작업 CSV 재생</h2><p>한 행에 한 작업, UTF-8, 최대 1,000건. 공구 ID는 교체 회차마다 다르게 입력하고 시간은 작업 순서대로 누적 분을 사용하세요. VB는 독립 검사값(mm)이며 미측정이면 비워 둡니다.</p><p>센서 6종의 단위와 요약 방식이 NASA 입력과 같은 경우만 사용하세요. 이 화면에서는 예측과 비교만 수행합니다.</p>
+<button id="template">CSV 예시 ↓</button><input type="file" id="upload" accept=".csv"><div class="tools"><button id="cancel">취소</button><button id="importGo" class="primary">재생 준비</button></div></dialog>
+<milg-ai-widget hidden></milg-ai-widget></body></html>

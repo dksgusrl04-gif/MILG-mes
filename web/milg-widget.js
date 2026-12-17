@@ -60,6 +60,13 @@
       const scoreValue=row.decision==='UNKNOWN'||row.input_valid===false?'판단 불가':hasEstimate?Number(estimate.toPrecision(4))+' '+(result.capability?.unit||'(원자료 단위)'):Number.isFinite(row.anomaly_score)?Number(row.anomaly_score.toPrecision(4)):Number.isFinite(row.p)?(row.p*100).toFixed(1)+'% · 현장 확률 보정 전':'기준 확보 후 표시';
       const details=[['공정',names[result.process]||result.process_label||result.process],['모델 버전',(result.field_model_id||result.release||'미확인').slice(-8)],['모델 구분',result.field_model_id?'기업별 검사 학습 모델':'기본 공정 분석 모델'],['상태',states[result.decision_status||result.mode]||'담당자 확인 필요'],[scoreLabel,scoreValue]];
       if(row.predicted_class!=null)details.push(['분류 결과',String(row.predicted_class)]);
+      const watch=result.mct_watch;
+      if(watch){
+        if(watch.step)details.push(['공구 사용',watch.step+'회'],['상대 부하 누적',String(watch.relative_load)],['최근 부하 변화',String(watch.trend)]);
+        if(watch.policy)details.push(['마모 보조 기준',Number(watch.threshold).toFixed(4)],['기존 점수',Number(watch.base_score).toFixed(4)]);
+        if(watch.dc_shift)details.push(['AC·DC 비율 변화','부하 조건과 센서 영점 확인']);
+        if(watch.flat_channels?.length)details.push(['고정값 반복',watch.flat_channels.join(', ')+' 신호 확인']);
+      }
       for(const [k,v] of details){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;this.$('#details').append(dt,dd);}
       for(const e of (row.top||[]).slice(0,4)){
         const key=e.feature||e.name||e.slot||'측정값';
@@ -71,6 +78,7 @@
       }
       this.$('#evidenceTitle').hidden=!this.$('#evidence').children.length;
       this.$('#limits').textContent='표시된 측정 근거는 원인 확정이 아닙니다. '+(result.field_validated?'현장 검사 결과와 함께 확인해 주세요.':'공개 데이터 기반 참고 분석이며, 현장 검증이 필요합니다.')+(result.alarm_budget&&result.alarm_budget.status==='EXCEEDED'?' 확인된 정상 작업의 알림 비율이 약속한 오경보율('+Math.round(result.alarm_budget.budget*100)+'%)을 넘었습니다 — 정상 기준 재보정이 필요합니다(관리자 승인).':'');
+      if(watch?.step)this.$('#limits').textContent+=' 상대 부하의 기준은 최초 관측입니다. 공구 수명이나 실측 마모량을 의미하지 않습니다.'+(watch.policy?' 측정 근거는 기존 모델 기준입니다.':'');
       this.$('.actions').hidden=false;this.dispatchEvent(new CustomEvent('milg:result',{detail:{event_id:result.event_id,process:result.process},bubbles:true,composed:true}));
     }
     async review(action){
