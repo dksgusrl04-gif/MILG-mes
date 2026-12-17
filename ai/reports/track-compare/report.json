@@ -1,0 +1,245 @@
+[
+ {
+  "windows": {
+   "ref": 700,
+   "normal": 300,
+   "abnormal": 30
+  },
+  "window_rows": 20,
+  "standard": "press",
+  "b_info": {
+   "effective_weights": {
+    "base": 61.11,
+    "overload": 22.22,
+    "shock": 16.67
+   },
+   "uncollected": [
+    "change",
+    "alarm"
+   ],
+   "uncalibrated": [],
+   "mapping": {
+    "time": [
+     "TimeStamp"
+    ],
+    "consumable": [
+     "die_id"
+    ],
+    "load": [
+     "AI2_Current"
+    ],
+    "vibration": [
+     "AI0_Vibration",
+     "AI1_Vibration"
+    ]
+   }
+  },
+  "tracks": {
+   "A": {
+    "auc": 0.9976666666666667,
+    "threshold": 1.2986986612348896,
+    "promise": 0.05,
+    "false_alarm": 0.11666666666666667,
+    "detection": 1.0,
+    "n_ref": 700,
+    "n_normal": 300,
+    "n_abnormal": 30
+   },
+   "B": {
+    "auc": 0.8633333333333333,
+    "threshold": 0.0017195166427123583,
+    "promise": 0.05,
+    "false_alarm": 0.03666666666666667,
+    "detection": 0.7,
+    "n_ref": 700,
+    "n_normal": 300,
+    "n_abnormal": 30
+   },
+   "C": {
+    "auc": 0.9973333333333333,
+    "threshold": 1.3727428360772636,
+    "promise": 0.05,
+    "false_alarm": 0.043333333333333335,
+    "detection": 1.0,
+    "n_ref": 700,
+    "n_normal": 300,
+    "n_abnormal": 30
+   }
+  },
+  "name": "프레스 — KAMP 소성가공 예지보전",
+  "caveat": "이상 데이터가 다른 날 2분 남짓 — 날짜 차이와 이상을 완전히 가를 수 없다",
+  "load_shift": 37.78235308282251
+ },
+ {
+  "windows": {
+   "ref": 3229,
+   "normal": 1384,
+   "abnormal": 590
+  },
+  "window_rows": 20,
+  "standard": "mct",
+  "b_info": {
+   "effective_weights": {
+    "base": 66.67,
+    "overload": 22.22,
+    "shock": 11.11
+   },
+   "uncollected": [
+    "change",
+    "alarm"
+   ],
+   "uncalibrated": [],
+   "mapping": {
+    "time": [
+     "Time"
+    ],
+    "consumable": [
+     "tool"
+    ],
+    "load": [
+     "Current"
+    ],
+    "vibration": [
+     "Intensity"
+    ]
+   }
+  },
+  "tracks": {
+   "A": {
+    "auc": 0.9254261781130597,
+    "threshold": 1.9089374357359687,
+    "promise": 0.05,
+    "false_alarm": 0.04335260115606936,
+    "detection": 0.423728813559322,
+    "n_ref": 3229,
+    "n_normal": 1384,
+    "n_abnormal": 590
+   },
+   "B": {
+    "auc": 0.19502057411580287,
+    "threshold": 0.0003139041702141023,
+    "promise": 0.05,
+    "false_alarm": 0.05852601156069364,
+    "detection": 0.0711864406779661,
+    "n_ref": 3229,
+    "n_normal": 1384,
+    "n_abnormal": 590
+   },
+   "C": {
+    "auc": 0.665450181248163,
+    "threshold": 3.2148536878731617,
+    "promise": 0.05,
+    "false_alarm": 0.07297687861271676,
+    "detection": 0.15423728813559323,
+    "n_ref": 3229,
+    "n_normal": 1384,
+    "n_abnormal": 590
+   }
+  },
+  "name": "MCT 정밀가공 — KAMP 정밀가공 자원최적화",
+  "caveat": "이상 데이터가 다른 날 — 날짜 차이가 섞일 수 있다",
+  "load_shift": -0.14541331221255333
+ },
+ {
+  "windows": {
+   "ref": 200,
+   "normal": 271,
+   "abnormal": 412
+  },
+  "window_rows": 20,
+  "standard": "mct",
+  "b_info": {
+   "effective_weights": {
+    "base": 70.59,
+    "overload": 23.53,
+    "change": 5.88
+   },
+   "uncollected": [
+    "shock",
+    "alarm"
+   ],
+   "uncalibrated": [],
+   "mapping": {
+    "time": [
+     "time"
+    ],
+    "consumable": [
+     "exp"
+    ],
+    "program": [
+     "feedrate"
+    ],
+    "load": [
+     "S_OutputCurrent"
+    ],
+    "rpm": [
+     "S_ActualVelocity"
+    ],
+    "feed": [
+     "feedrate"
+    ]
+   }
+  },
+  "tracks": {
+   "A": {
+    "auc": 0.3835757532332605,
+    "threshold": 5.969802974417545,
+    "promise": 0.05,
+    "false_alarm": 0.3726937269372694,
+    "detection": 0.11893203883495146,
+    "n_ref": 200,
+    "n_normal": 271,
+    "n_abnormal": 412,
+    "unit_auc": 0.4,
+    "n_units": {
+     "normal": 5,
+     "abnormal": 12
+    }
+   },
+   "B": {
+    "auc": 0.3226632751764411,
+    "threshold": 0.005391988767176228,
+    "promise": 0.05,
+    "false_alarm": 0.5055350553505535,
+    "detection": 0.1650485436893204,
+    "n_ref": 200,
+    "n_normal": 271,
+    "n_abnormal": 412,
+    "unit_auc": 0.23333333333333334,
+    "n_units": {
+     "normal": 5,
+     "abnormal": 12
+    }
+   },
+   "C": {
+    "auc": 0.3633074194819618,
+    "threshold": 5.674461920489634,
+    "promise": 0.05,
+    "false_alarm": 0.46863468634686345,
+    "detection": 0.15048543689320387,
+    "n_ref": 200,
+    "n_normal": 271,
+    "n_abnormal": 412,
+    "unit_auc": 0.4,
+    "n_units": {
+     "normal": 5,
+     "abnormal": 12
+    }
+   }
+  },
+  "name": "MCT 공구 마모 — CNC 밀링 실험 25개 중 22개 (새 공구 · 마모 공구)",
+  "data_check": {
+   "experiments": 25,
+   "used": 22,
+   "same_signal_dropped": [
+    25
+   ],
+   "label_conflict_dropped": [
+    14,
+    24
+   ]
+  },
+  "caveat": "신호가 똑같은 실험 1개 제외, 같은 신호인데 새 공구/마모 라벨이 엇갈린 실험 2개 제외 [14, 24] · 실험마다 이송·클램프 압력이 달라 실험 간 차이가 마모 차이보다 크다 · 진동 미수집(기준서형 충격 인자 빠짐)",
+  "load_shift": -0.005754549350746932
+ }
+]

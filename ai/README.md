@@ -14,6 +14,7 @@
 - `alarm_budget`: 정상 기준 임계값의 오경보 보장 범위((c+1)/(n+1))를 내고, 확인된 정상 작업으로 약속이 깨졌는지 감시해 재보정을 제안합니다(승인 필요). 로컬 서버 `/api/alarm-budget`, 압입 판정 결과의 `alarm_budget`. 재현 시험: [reports/alarm-budget/report.md](reports/alarm-budget/report.md).
 
 - `process_standards` · `consumable_ledger`: 7개 공정(MCT · 사출 · 용접 · 체결 · 압입 · 프레스 · 열처리) 기준서와 소모품 손상 원장. 현장 MES 에서 검증한 마모 누적·환산·추세·경보 방식을 공정 공통으로 옮겼습니다. `python -m mlng_ai standards` · `python -m mlng_ai ledger 공정 파일.csv`. 설명과 점검 결과: [PROCESS_STANDARDS_KO.md](PROCESS_STANDARDS_KO.md).
+- 엔진 두 방식(A 학습형 · B 기준서형)을 같은 저장소에서 따로 버전을 붙여 키웁니다. 같은 데이터 · 같은 오경보 약속으로 비교: `python -m mlng_ai.compare_tracks --press … --precision … --cnc …` → [reports/track-compare/report.md](reports/track-compare/report.md). 규칙과 기록: [ENGINE_TRACKS_KO.md](ENGINE_TRACKS_KO.md).
 
 이 검사는 소프트웨어 동작 증거이며 현장 정확도·경쟁사 대비 우월성 시험이 아닙니다.
 
