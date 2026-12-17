@@ -223,6 +223,11 @@ def handler(lab, token, state=None):
               "/lab.css": (HERE/"factory_lab.css","text/css"),
               "/milg-widget.js": (WEB/"milg-widget.js","text/javascript")}
 
+    for suffix, mime in (("html", "text/html"), ("js", "text/javascript"),
+                         ("css", "text/css"), ("json", "application/json")):
+        filename = "study." + suffix
+        assets["/" + filename] = (WEB.parent / "factory-lab" / filename, mime)
+
     class Handler(BaseHTTPRequestHandler):
         def reply(self, code, data, kind="application/json"):
             if not isinstance(data,bytes):
