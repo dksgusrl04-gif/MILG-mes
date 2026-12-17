@@ -36,6 +36,9 @@ jobs:
           cd server
           cp .env.example .env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci$(openssl rand -hex 8)/; s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=ci$(openssl rand -hex 8)/" .env
+          # 시험은 http(:80) 만 쓴다 — 실행기에서 443 을 이미 다른 프로그램이 쓰는 경우가 있어 HTTPS 포트는 비켜 둔다
+          echo "WEB_HTTPS_PORT=8443" >> .env
+          sudo ss -ltnp | grep -E ':(80|443|8443) ' || echo "80 · 443 · 8443 비어 있음"
           docker compose up -d --build --wait --wait-timeout 180
       - run: bash server/scripts/smoke.sh http://localhost
       - if: failure()
