@@ -44,6 +44,25 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), fs
  const result=JSON.parse(fs.readFileSync(await dl.path()));
  assert.equal(result.research_only,true);assert.equal(result.settings.machine,'M3');
  assert.deepEqual([result.reference.fn,result.candidate.fn,result.candidate.fp],[14,0,4]);
+ await page.selectOption('#policy','confirm');
+ await page.locator('#advice').filter({hasText:'오경보를 줄였습니다'}).waitFor();
+ const [confirmed]=await Promise.all([page.waitForEvent('download'),page.click('#save')]);
+ const pair=JSON.parse(fs.readFileSync(await confirmed.path()));
+ assert.deepEqual([pair.reference.fp,pair.candidate.fp,pair.reference.hit,pair.candidate.hit],[4,0,97,97]);
+ assert.equal(pair.settings.policy,'confirm');
+ for(const machine of ['M1','M2','M3']){
+  await page.selectOption('#machine',machine);
+  for(const key of ['clock','confirm','original']){
+   await page.selectOption('#policy',key);
+   for(const val of ['0.9','1']){
+    await page.selectOption('#period',val);
+    const valid=await page.evaluate(()=>rows.every(r=>r.vb<limit||!r.ref||r.trial));
+    assert(valid);
+   }
+  }
+ }
+ await page.selectOption('#policy','confirm');
+ await snap('confirmed');
  await page.click('#diff');await page.click('#next');
  await page.click('#reset');
  for(const width of [375,320,768]){

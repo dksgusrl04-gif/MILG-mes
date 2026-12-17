@@ -367,6 +367,9 @@ def study(directory, out, export=None):
             {"offline_only": True, "nasa": nmodel, "stiehl": machines, "external": aux},
         )
         if export:
+            from .mct_false_alarm import attach_shadow
+
+            attach_shadow(directory, traces)
             public = {
                 "version": 1,
                 "gains": GAINS,
