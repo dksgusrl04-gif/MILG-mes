@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'sha256-xoEe0NNwyH0BpYR7t1bDuotzfJLzZaaryLphWD/rMyA='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>공정 실험 · MILG Factory Lab</title>
 <link rel="stylesheet" href="./lab.css"><link rel="stylesheet" href="./study.css">
-<script defer src="./study.js"></script></head>
+<script defer src="../web/milg-widget.js"></script><script defer src="./study.js"></script></head>
 <body><header><div><a class="logo" href="./">MILG</a><b class="brand">Factory Lab</b></div>
 <nav><a href="./">← 운영 모니터</a></nav><span>연구용 · 운영 미적용</span></header>
 <main><section class="heading"><div><small>MCT &nbsp; / &nbsp; 공정 실험</small><h1>공구 마모 경보 비교</h1></div>
@@ -35,7 +35,8 @@
 <button id="diff">판정 차이 →</button></div></article>
 <article class="card"><div class="row"><h2 id="signal"></h2><b id="counter"></b></div>
 <canvas id="wave" height="165" aria-label="선택 작업의 센서 기록"></canvas>
-<div id="reading"></div><div class="recommend" id="advice"></div></article>
+<div id="reading"></div><div class="recommend" id="advice"></div>
+<button id="preview" hidden>선택 작업을 위젯으로 보기</button><milg-ai-widget id="replay" replay-only hidden></milg-ai-widget></article>
 </div>
 <article class="card log"><h2>조건별 비교</h2><div class="scroll"><table><thead><tr><th>조건</th><th>기록</th><th>마모 검출</th><th>미검출</th><th>정상 중 경보</th><th>점검 대상</th></tr></thead><tbody id="comparison"></tbody></table></div><p id="method"></p></article>
 <footer>공개 실험 자료 · 모의 조건은 현장 실적과 구분됩니다. &nbsp; <a href="https://data.nasa.gov/dataset/milling-wear">NASA Milling Wear</a> · <a href="https://doi.org/10.17632/zpxs87bjt8.3">T. Stiehl (2023), Mendeley Data v3 · CC BY 4.0</a> · MILG 파생 요약 및 모의 판정</footer>

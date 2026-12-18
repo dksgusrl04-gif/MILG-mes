@@ -105,6 +105,9 @@ def annotate(rows):
 
 def augment(db,engine,payload,result,scope):
     proc=result["process"]
+    comparison=proc=="mct_stiehl" and payload.get("mct_comparison") is not None
+    if comparison:
+        result["mct_shadow"]={"status":"field_model_active" if result.get("field_model_id") or result.get("field_model_status") else "missing_tool"}
     if proc not in KEYS or result.get("field_model_id") or result.get("field_model_status"):
         return
     policy=read_bundle(engine.state,engine.release_sha256)
@@ -131,9 +134,14 @@ def augment(db,engine,payload,result,scope):
         db.execute("INSERT OR REPLACE INTO mct_trace VALUES(?,?,?)",(identity,k,json.dumps(v,allow_nan=False)))
     diag={}
     if tracks:
+        observed=raw
         if candidate and proc!="mct_nasa":
             raw={k:max(lo,min(hi,float(raw[k]))) for k,(lo,hi) in candidate["bounds"].items()}
-        state,x,diag=observe(proc,raw,get(tool,{}),step)
+        previous=get(tool,{})
+        state,x,diag=observe(proc,raw,previous,step)
+        if comparison:
+            from .mct_shadow import compare
+            compare(db,engine,payload,result,scope,observed,previous,state)
         save(tool,state)
     if monitor:
         window=(get("",[])+[ratio_flag(float(raw["smcAC"]),float(raw["smcDC"]))])[-5:]

@@ -50,6 +50,16 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), fs
  const pair=JSON.parse(fs.readFileSync(await confirmed.path()));
  assert.deepEqual([pair.reference.fp,pair.candidate.fp,pair.reference.hit,pair.candidate.hit],[4,0,97,97]);
  assert.equal(pair.settings.policy,'confirm');
+ await page.click('#preview');
+ const widget=page.locator('#replay');
+ await widget.locator('#comparison').filter({hasText:'보정 전 경보 → 보정 후 무경보'}).waitFor();
+ assert.equal(await widget.evaluate(e=>getComputedStyle(e).position),'fixed');
+ assert.equal(await widget.locator('.actions').isVisible(),false);
+ await widget.locator('#close').click();
+ await page.click('#next');
+ assert.equal(await widget.isVisible(),false);
+ await page.selectOption('#period','0.9');
+ assert.equal(await page.locator('#preview').isVisible(),false);
  for(const machine of ['M1','M2','M3']){
   await page.selectOption('#machine',machine);
   for(const key of ['clock','confirm','original']){

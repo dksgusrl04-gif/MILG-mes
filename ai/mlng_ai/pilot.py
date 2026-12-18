@@ -138,11 +138,17 @@ class PilotEngine:
             raise ValueError('Unsupported pilot process')
         route = self.router.routes().get(process, {})
         capability = self.manifest['processes'][process]
-        return {'process':process,'release':self.manifest['id'],
+        result = {'process':process,'release':self.manifest['id'],
                 'input_contract':route.get('input_contract','pressfit_force_displacement_N_mm_v1'),
                 'required_features':route.get('feature_columns',[]),
                 'input_units':capability.get('input_units',{}),
                 'capability':capability,'field_validated':False}
+        if process == 'mct_stiehl':
+            result['optional_comparison'] = dict(
+                mode='shadow_only', affects_alert=False, requires=['tool_run_id','tool_step','observed_at'],
+                mct_comparison=dict(tool_family='configured family', contact_time='increasing cumulative value',
+                                    unit=['s','min'], force_unit='N', torque_unit='N*m'))
+        return result
 
     def history(self, limit=50):
         if isinstance(limit,bool) or not isinstance(limit,int) or not 1 <= limit <= 200:

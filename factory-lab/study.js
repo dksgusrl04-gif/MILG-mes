@@ -91,6 +91,8 @@ function pick(e){
 function draw(i){
  pos=Math.min(rows.length-1,Math.max(0,i));
  const r=rows[pos],bad=r.vb>=limit;
+ $('replay').hidden=true;
+ $('preview').hidden=nasa||$('period').value!=='1';
  $('seek').value=pos;$('prev').disabled=!pos;$('next').disabled=pos===rows.length-1;
  $('diff').disabled=rows.every(v=>v.ref===v.trial);
  $('counter').textContent=(pos+1)+' / '+rows.length+'건';
@@ -128,6 +130,14 @@ async function start(){
  for(const id of ['material','depth','feed'])$(id).onchange=()=>{tools();update()};
  for(const id of ['tool','machine','gain','period','policy'])$(id).onchange=update;
  $('nasa').onclick=()=>{nasa=true;update()};$('stiehl').onclick=()=>{nasa=false;update()};
+ $('preview').onclick=()=>{
+  if(nasa||$('period').value!=='1')return;
+  const m=data.machines[$('machine').selectedIndex], [run,, ,vb,clock,prior]=m.rows[pos];
+  const widget=$('replay');
+  widget.previewComparison(m.tool+' · '+run+'회차','공개 실험 · 실측 마모 '+vb+' µm / 기준 '+limit+' µm',
+    {status:'shadow',scheduled:Boolean(clock),prior:Boolean(prior),confirmed:Boolean(m.confirmed[pos])});
+  widget.hidden=false;
+ };
  $('reset').onclick=reset;$('prev').onclick=()=>draw(pos-1);$('next').onclick=()=>draw(pos+1);
  $('seek').oninput=e=>draw(Number(e.target.value));$('trend').onclick=pick;
  $('diff').onclick=()=>{for(let d=1;d<=rows.length;d++){const j=(d+pos)%rows.length;if(rows[j].ref!==rows[j].trial)return draw(j)}};
