@@ -296,6 +296,14 @@ def build_package(state, out, with_wheels=False):
     for package in ('mlng_ai','milg_engine'):
         shutil.copytree(repo/'ai'/package,out/'ai'/package,ignore=shutil.ignore_patterns('__pycache__','outputs','*.pyc','experiments'))
     shutil.copytree(repo/'web',out/'web',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+    # The MCT comparison CLI imports the research thresholds at startup.
+    # Include only public reference assets. No local tool histories or calibration DB.
+    for relative in ('ai/profiles/evaluation_labels.json','factory-lab/study.json'):
+        (out/relative).parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(repo/relative,out/relative)
+    shutil.copyfile(repo/'ai'/'MCT_SHADOW_KO.md',out/'MCT_SHADOW_KO.md')
+    subprocess.run([sys.executable,'-B','-X','utf8','-m','mlng_ai.mct_comparison','--help'],
+                   cwd=out/'ai',check=True,stdout=subprocess.DEVNULL)
     snapshot(state,out/'snapshot')
     dependencies=('numpy','pandas','scipy','scikit-learn','joblib','pyyaml','openpyxl','h5py','threadpoolctl','pyarrow',
                   'cloudpickle','narwhals','python-dateutil','tzdata','et-xmlfile','six')
